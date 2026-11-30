@@ -64,6 +64,7 @@ export function MyOneOnOneDetailPage() {
   const completeItemMutation = useMutation({
     mutationFn: (itemId: string) => apiPost(`/meetings/agenda/${itemId}/complete`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["meetings", id] }),
+    onError: () => toast.error("Unable to update the agenda item. Please try again."),
   });
 
   const saveNotesMutation = useMutation({
@@ -151,7 +152,8 @@ export function MyOneOnOneDetailPage() {
                   onClick={() => {
                     if (!item.is_discussed && !isCompleted) completeItemMutation.mutate(item.id);
                   }}
-                  disabled={item.is_discussed || isCompleted}
+                  aria-label={item.is_discussed ? "Agenda item discussed" : "Mark agenda item discussed"}
+                  disabled={item.is_discussed || isCompleted || completeItemMutation.isPending}
                   className="mt-0.5 flex-shrink-0"
                 >
                   {item.is_discussed ? (
