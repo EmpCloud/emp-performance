@@ -45,7 +45,7 @@ export async function mockShell(page: Page) {
     state.requests.push({ path, method, params: Object.fromEntries(url.searchParams) });
     const ok = (data: unknown) => route.fulfill({ json: { success: true, data } });
     const unavailable = () => route.fulfill({ status: 503, json: { success: false, error: { code: "UNAVAILABLE", message: "Test service unavailable" } } });
-    if (path === "/analytics/overview") return ok({ activeCycles: 0, pendingReviews: 0, goalCompletionRate: 0, pipCount: 0, feedbackCount: 0, totalGoals: 0, completedGoals: 0 });
+    if (path === "/analytics/overview" || path === "/analytics/my-overview") return ok({ activeCycles: 0, pendingReviews: 0, goalCompletionRate: 0, pipCount: 0, feedbackCount: 0, totalGoals: 0, completedGoals: 0 });
     if (path === "/goals") return ok(paginate([]));
     if (path === "/reviews") return ok(paginate([]));
     if (path === "/notifications/unread-count") return state.failUnread ? unavailable() : ok({ count: state.notifications.filter(n => !n.is_read).length });

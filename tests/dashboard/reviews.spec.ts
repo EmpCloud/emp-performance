@@ -11,7 +11,7 @@ test("admin's pending card matches the personal workspace, not the organization 
       ? ["pending", "draft"].map((status, i) => ({
           id: `review-${i}`, reviewer_id: 7, employee_id: 8,
           type: "manager", status, overall_rating: null, created_at: new Date().toISOString(),
-        }))
+        })).filter(review => !params.get("status") || review.status === params.get("status"))
       : [];
     return route.fulfill({ json: { success: true, data: { data, total: data.length, page: 1, perPage: 50, totalPages: 1 } } });
   });
@@ -20,6 +20,7 @@ test("admin's pending card matches the personal workspace, not the organization 
   await expect(card).toBeVisible();
   await card.click();
   await expect(page.getByRole("heading", { name: "My Reviews", exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("You have 2 reviews to complete.");
   await expect(page.locator('main a[href$="/edit"]')).toHaveCount(2);
   await expect(page.locator('main a[href$="/edit"]').first()).toContainText("Pending");
   await expect(page.locator('main a[href$="/edit"]').last()).toContainText("Draft");
