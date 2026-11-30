@@ -46,7 +46,10 @@ export class CanonicalMigrationSource implements Knex.MigrationSource<MigrationF
   }
 
   async getMigration(migration: MigrationFile): Promise<Knex.Migration> {
-    const loaded = (await import(migration.filePath)) as typeof import("knex") & {
+    // The server is CommonJS in both tsx development and compiled production.
+    // require accepts native Windows paths and uses tsx's TypeScript hook;
+    // native import interprets a drive letter as an unsupported URL scheme.
+    const loaded = require(migration.filePath) as typeof import("knex") & {
       default?: Knex.Migration;
       up?: Knex.Migration["up"];
       down?: Knex.Migration["down"];
