@@ -27,7 +27,7 @@ for (const width of [320, 640, 1440]) {
     await mockDashboard(page);
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Change language", exact: true }).click();
-    await page.getByRole("button", { name: /AR.*العربية/ }).click();
+    await page.getByRole("menuitemradio", { name: "العربية", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await page.getByRole("button", { name: "Notifications", exact: true }).click();
     await expect(page.getByText("No notifications yet", { exact: true })).toBeVisible();
