@@ -63,7 +63,7 @@ export function MyFeedbackPage() {
 
   const endpoint = tab === "received" ? "/feedback/received" : "/feedback/given";
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["feedback", tab, search, page],
     queryFn: () =>
       apiGet<PaginatedFeedback>(endpoint, {
@@ -164,6 +164,11 @@ export function MyFeedbackPage() {
       {isLoading ? (
         <div className="mt-8 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+        </div>
+      ) : isError ? (
+        <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-6 text-red-700">
+          <p>Unable to load feedback.</p>
+          <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">Retry feedback</button>
         </div>
       ) : feedbackList.length === 0 ? (
         <EmptyState
