@@ -10,6 +10,7 @@ import {
   Plus,
   Target,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { apiGet, apiPost } from "@/api/client";
 import { StatusBadge } from "@/components/StatusBadge";
 import { cn, formatDate } from "@/lib/utils";
@@ -129,6 +130,7 @@ export function MyGoalDetailPage() {
       setCheckInKrId("");
       setCheckInValue("");
     },
+    onError: () => toast.error("Unable to save your check-in. Please try again."),
   });
 
   if (isLoading) {
