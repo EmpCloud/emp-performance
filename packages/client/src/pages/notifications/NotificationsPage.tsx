@@ -110,14 +110,14 @@ export function NotificationsPage() {
                 !n.is_read && "bg-brand-50/40",
               )}
             >
-              <div className="flex-1">
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <button onClick={() => handleOpen(n)} className="text-left">
                   <p className="text-sm font-medium text-gray-900">{n.title}</p>
                   {n.body && <p className="mt-0.5 text-sm text-gray-500">{n.body}</p>}
                   <p className="mt-1 text-xs text-gray-400">{formatDate(n.created_at)}</p>
                 </button>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 {!n.is_read && (
                   <button
                     onClick={() => markRead.mutate(n.id)}
