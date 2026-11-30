@@ -32,7 +32,7 @@ export async function mockShell(page: Page) {
   });
   const state = {
     notifications: [] as TestNotification[],
-    failPreview: false, failUnread: false, failMarkRead: false, failMarkAll: false,
+    failPreview: false, failUnread: false, failMarkRead: false, failMarkAll: false, failDelete: false,
     beforeMarkAll: undefined as undefined | (() => Promise<void>),
     beforeMarkRead: undefined as undefined | (() => Promise<void>),
     requests: [] as { path: string; method: string; params: Record<string, string> }[],
@@ -65,6 +65,11 @@ export async function mockShell(page: Page) {
       const item = state.notifications.find(n => path === `/notifications/${n.id}/read`);
       if (item) item.is_read = true;
       return ok({ message: "Marked read" });
+    }
+    if (path.startsWith("/notifications/") && method === "DELETE") {
+      if (state.failDelete) return unavailable();
+      state.notifications = state.notifications.filter(n => path !== `/notifications/${n.id}`);
+      return ok({ message: "Deleted" });
     }
     if (path === "/auth/logout") return ok({ message: "Logged out" });
     return route.fulfill({ status: 501, json: { success: false, error: { code: "UNMOCKED", message: `Unexpected test request: ${path}` } } });

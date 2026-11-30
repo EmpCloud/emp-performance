@@ -57,6 +57,7 @@ export function NotificationsPage() {
   const markRead = useMutation({
     mutationFn: (id: string) => apiPatch(`/notifications/${id}/read`),
     onSuccess: invalidate,
+    onError: () => toast.error("Could not mark this notification as read. Please try again."),
   });
   const markAll = useMutation({
     mutationFn: () => apiPost("/notifications/read-all"),
@@ -64,10 +65,12 @@ export function NotificationsPage() {
       toast.success("All notifications marked as read");
       invalidate();
     },
+    onError: () => toast.error("Could not mark all notifications as read. Please try again."),
   });
   const remove = useMutation({
     mutationFn: (id: string) => apiDelete(`/notifications/${id}`),
     onSuccess: invalidate,
+    onError: () => toast.error("Could not delete this notification. Please try again."),
   });
 
   function handleOpen(n: NotificationItem) {
