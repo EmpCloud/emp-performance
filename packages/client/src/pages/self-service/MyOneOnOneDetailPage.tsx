@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -44,7 +45,7 @@ export function MyOneOnOneDetailPage() {
   const [newItemTitle, setNewItemTitle] = useState("");
   const [notes, setNotes] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
     queryKey: ["meetings", id],
     queryFn: () => apiGet<MeetingDetail>(`/meetings/${id}`),
     enabled: !!id,
@@ -83,6 +84,13 @@ export function MyOneOnOneDetailPage() {
         <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
       </div>
     );
+  }
+
+  if (isError && !(isAxiosError(error) && error.response?.status === 404)) {
+    return <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-700">
+      <p>Unable to load meeting.</p>
+      <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">Retry meeting</button>
+    </div>;
   }
 
   if (!meeting) {
