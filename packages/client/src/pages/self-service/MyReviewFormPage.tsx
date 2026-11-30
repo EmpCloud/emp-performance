@@ -123,9 +123,9 @@ export function MyReviewFormPage() {
     mutationFn: () =>
       apiPut(`/reviews/${id}`, {
         overall_rating: overallRating ? Number(overallRating) : undefined,
-        summary: summary || undefined,
-        strengths: strengths || undefined,
-        improvements: improvements || undefined,
+        summary,
+        strengths,
+        improvements,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["review", id] });
@@ -138,8 +138,8 @@ export function MyReviewFormPage() {
       apiPost(`/reviews/${id}/submit`, {
         overall_rating: Number(overallRating),
         summary,
-        strengths: strengths || undefined,
-        improvements: improvements || undefined,
+        strengths,
+        improvements,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["review", id] });
