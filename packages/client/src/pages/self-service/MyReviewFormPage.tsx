@@ -152,7 +152,7 @@ export function MyReviewFormPage() {
       ...prev,
       [competencyId]: { ...prev[competencyId], rating, comments: prev[competencyId]?.comments ?? "" },
     }));
-    rateMutation.mutate({ competency_id: competencyId, rating });
+    rateMutation.mutate({ competency_id: competencyId, rating, comments: competencyRatings[competencyId]?.comments ?? "" });
   }
 
   function handleCompetencyComment(competencyId: string, comments: string) {
