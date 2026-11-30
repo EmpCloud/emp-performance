@@ -321,7 +321,7 @@ export function MyGoalDetailPage() {
                         }),
                       })
                     }
-                    disabled={!checkInProgress || checkInMutation.isPending}
+                    disabled={!checkInProgress || (Boolean(checkInKrId) && !checkInValue.trim()) || checkInMutation.isPending}
                     className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                   >
                     {checkInMutation.isPending ? "Saving..." : "Submit Check-in"}
