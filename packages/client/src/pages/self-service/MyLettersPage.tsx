@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useMutation, keepPreviousData } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { FileText, Download, Loader2, Mail, Search } from "lucide-react";
+import toast from "react-hot-toast";
 import { apiGet, api } from "@/api/client";
 import { getUser } from "@/lib/auth-store";
 import { formatDate } from "@/lib/utils";
@@ -77,6 +78,10 @@ export function MyLettersPage() {
     placeholderData: keepPreviousData,
   });
 
+  const downloadMutation = useMutation({
+    mutationFn: ({ id, type }: { id: string; type: string }) => downloadLetter(id, type),
+    onError: () => toast.error(t("myLetters.downloadError", { defaultValue: "Could not download this letter. Please try again." })),
+  });
   const letters = data?.data?.data ?? [];
   const pagination = data?.data;
 
@@ -199,11 +204,12 @@ export function MyLettersPage() {
                   </div>
                   <div className="mt-4 flex justify-end">
                     <button
-                      onClick={() => downloadLetter(letter.id, letter.type)}
+                      onClick={() => downloadMutation.mutate({ id: letter.id, type: letter.type })}
+                      disabled={downloadMutation.isPending}
                       className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
                       <Download className="h-4 w-4" />
-                      {t("myLetters.download")}
+                      {downloadMutation.isPending ? t("common.loading") : t("myLetters.download")}
                     </button>
                   </div>
                 </div>

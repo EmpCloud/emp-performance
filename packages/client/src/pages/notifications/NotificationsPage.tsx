@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, Trash2, Loader2 } from "lucide-react";
@@ -31,7 +31,7 @@ export function NotificationsPage() {
   const [page, setPage] = useState(1);
   const [unreadOnly, setUnreadOnly] = useState(false);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isSuccess, isFetching } = useQuery({
     queryKey: ["notifications", "feed", page, unreadOnly],
     queryFn: () =>
       apiGet<PaginatedNotifications>("/notifications/feed", {
@@ -44,11 +44,20 @@ export function NotificationsPage() {
   const items = data?.data?.data ?? [];
   const pager = data?.data;
 
+  useEffect(() => {
+    // Deletion, marking unread items as read, or a refresh can remove the last
+    // page. Only settled successful results can establish the new page range.
+    if (!isSuccess || isFetching || !pager) return;
+    const lastPage = Math.max(1, pager.totalPages);
+    if (page > lastPage) setPage(lastPage);
+  }, [isSuccess, isFetching, pager, page]);
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
 
   const markRead = useMutation({
     mutationFn: (id: string) => apiPatch(`/notifications/${id}/read`),
     onSuccess: invalidate,
+    onError: () => toast.error("Could not mark this notification as read. Please try again."),
   });
   const markAll = useMutation({
     mutationFn: () => apiPost("/notifications/read-all"),
@@ -56,10 +65,12 @@ export function NotificationsPage() {
       toast.success("All notifications marked as read");
       invalidate();
     },
+    onError: () => toast.error("Could not mark all notifications as read. Please try again."),
   });
   const remove = useMutation({
     mutationFn: (id: string) => apiDelete(`/notifications/${id}`),
     onSuccess: invalidate,
+    onError: () => toast.error("Could not delete this notification. Please try again."),
   });
 
   function handleOpen(n: NotificationItem) {

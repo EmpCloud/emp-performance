@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import {
 import { apiGet, apiPost } from "@/api/client";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Pagination } from "@/components/Pagination";
 import { EmptyState } from "@/components/EmptyState";
 import { useAuthStore } from "@/lib/auth-store";
 import toast from "react-hot-toast";
@@ -41,17 +42,25 @@ export function MyOneOnOnesPage() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [showRequest, setShowRequest] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["meetings", "my", user?.empcloudUserId],
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    queryKey: ["meetings", "my", user?.empcloudUserId, page],
     queryFn: () =>
-      apiGet<{ data: Meeting[]; total: number }>("/meetings", {
+      apiGet<{ data: Meeting[]; total: number; page: number; totalPages: number }>("/meetings", {
         employeeId: user?.empcloudUserId,
         perPage: 100,
+        page,
       }),
     enabled: !!user,
   });
 
+  const pagination = data?.data;
+  useEffect(() => {
+    if (isLoading || isFetching || isError || !pagination) return;
+    const lastPage = Math.max(1, pagination.totalPages);
+    if (page > lastPage) setPage(lastPage);
+  }, [isLoading, isFetching, isError, pagination, page]);
   const meetings = data?.data?.data || [];
   const upcoming = meetings.filter((m) => m.status === "scheduled" || m.status === "requested");
   const past = meetings.filter((m) => m.status === "completed" || m.status === "cancelled");
@@ -87,6 +96,10 @@ export function MyOneOnOnesPage() {
         <div className="mt-8 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
+      ) : isError ? (
+        <div role="alert" className="mt-6 text-red-600">Unable to load meetings.
+          <button disabled={isFetching} onClick={() => { void refetch(); }} className="ml-3 underline">Retry meetings</button>
+        </div>
       ) : meetings.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -120,6 +133,12 @@ export function MyOneOnOnesPage() {
               </div>
             </section>
           )}
+        </div>
+      )}
+      {!isError && pagination && pagination.totalPages > 1 && (
+        <div className="mt-6">
+          <p className="mb-2 text-sm text-gray-500">Upcoming and past counts reflect this page.</p>
+          <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={setPage} />
         </div>
       )}
     </div>
