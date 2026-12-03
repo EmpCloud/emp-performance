@@ -1,6 +1,8 @@
 import { lazy } from "react";
 import { Route } from "react-router-dom";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
+const DashboardLayout = lazy(() =>
+  import("@/components/layout/DashboardLayout").then((m) => ({ default: m.DashboardLayout })),
+);
 
 // Lazy-loaded pages
 const LoginPage = lazy(() =>
