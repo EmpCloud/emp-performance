@@ -1,100 +1,37 @@
 import axios from "axios";
 import type { ApiResponse } from "@emp-performance/shared";
 
-const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
+import { API_BASE, getAccessToken, setAccessToken, refreshSession } from "@/lib/session";
 
 export const api = axios.create({
   baseURL: API_BASE,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
 });
-
-// Attach JWT token to every request
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("access_token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  const token = getAccessToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
-
-// ---------------------------------------------------------------------------
-// Token refresh logic
-// ---------------------------------------------------------------------------
-let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
-
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
-}
-
-function onTokenRefreshed(newToken: string) {
-  refreshSubscribers.forEach((cb) => cb(newToken));
-  refreshSubscribers = [];
-}
-
-async function tryRefreshToken(): Promise<string | null> {
-  try {
-    const { data } = await axios.post<ApiResponse<{ accessToken: string }>>(
-      `${API_BASE}/auth/refresh-token`,
-      {},
-      { headers: { "Content-Type": "application/json" }, withCredentials: true },
-    );
-    if (data.success && data.data) {
-      const { accessToken } = data.data;
-      localStorage.setItem("access_token", accessToken);
-      return accessToken;
-    }
-  } catch {
-    // Refresh failed — token is truly expired
+api.interceptors.response.use((response) => response, async (error) => {
+  const original = error.config;
+  if (!original || error.response?.status !== 401 || original._retry || original.url?.includes("/auth/")) {
+    return Promise.reject(error);
   }
-  return null;
-}
-
-// Handle 401 — attempt token refresh, then redirect to login if it fails
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    const requestUrl = originalRequest?.url || "";
-
-    // Skip refresh for auth endpoints
-    if (requestUrl.includes("/auth/sso") || requestUrl.includes("/auth/refresh-token") || requestUrl.includes("/auth/login")) {
-      return Promise.reject(error);
-    }
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        // Another request is already refreshing — wait for it
-        return new Promise((resolve) => {
-          subscribeTokenRefresh((newToken: string) => {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            resolve(api(originalRequest));
-          });
-        });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      const newToken = await tryRefreshToken();
-      isRefreshing = false;
-
-      if (newToken) {
-        onTokenRefreshed(newToken);
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return api(originalRequest);
-      }
-
-      // Refresh failed — clear session and redirect to login
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
+  original._retry = true;
+  try {
+    const token = await refreshSession();
+    original.headers.Authorization = `Bearer ${token}`;
+    return api(original);
+  } catch (refreshError) {
+    if (axios.isAxiosError(refreshError) && [401, 403].includes(refreshError.response?.status ?? 0)) {
+      setAccessToken(null);
       localStorage.removeItem("user");
       window.location.href = "/login";
     }
-    return Promise.reject(error);
+    return Promise.reject(refreshError);
   }
-);
+});
 
 // ---------------------------------------------------------------------------
 // Typed API helpers

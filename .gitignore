@@ -52,3 +52,6 @@ docker/data/
 
 .deployment.env
 *.deployment.env
+
+playwright-report/
+test-results/
