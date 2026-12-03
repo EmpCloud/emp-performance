@@ -90,3 +90,17 @@ test("logout revokes the cookie session and clears memory", async ({ page }) => 
   expect(state.active).toBe(false);
   expect((await session(page)).stored).toBeNull();
 });
+
+test("renders stored letter XSS payloads as inert text", async ({ page }) => {
+  await mockSession(page);
+  const payload = '<img src=x onerror="window.xssExecuted=true"><script>window.xssExecuted=true</script>';
+  await page.route("**/api/v1/letters/my?**", (route) => route.fulfill({ json: { success: true, data: {
+    data: [{ id: "letter-1", type: "appraisal", content: payload, created_at: "2026-12-01T00:00:00Z", sent_at: null, cycle_id: null }],
+    total: 1, page: 1, perPage: 20, totalPages: 1,
+  } } }));
+  await page.goto("/my/letters");
+  await page.getByRole("button", { name: /Appraisal.*Appraisal/ }).click();
+  await expect(page.locator(".whitespace-pre-wrap")).toHaveText(payload);
+  await expect(page.locator('.whitespace-pre-wrap img, .whitespace-pre-wrap script')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).xssExecuted)).toBeUndefined();
+});
