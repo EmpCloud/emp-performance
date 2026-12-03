@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { execFile } from "node:child_process";
 import path from "node:path";
+import { promisify } from "node:util";
 import { CanonicalMigrationSource, KnexAdapter } from "./knex.adapter";
+
+const execFileAsync = promisify(execFile);
 
 type Call = { executor: "root" | "transaction"; operation: string; value?: unknown };
 
@@ -132,9 +136,34 @@ describe("CanonicalMigrationSource", () => {
     expect(names[0]).toBe("001_initial_schema.ts");
     expect(names.every((name) => name.endsWith(".ts"))).toBe(true);
     expect(names).toEqual([...names].sort());
+  });
 
-    const firstMigration = await source.getMigration(migrations[0]);
-    expect(firstMigration.up).toBeTypeOf("function");
-    expect(firstMigration.down).toBeTypeOf("function");
+  it("loads source migrations with the native tsx runtime, including Windows paths", async () => {
+    // Vitest transforms dynamic imports and can hide failures in Node's native
+    // loader. Exercise the same tsx hooks used by the development server.
+    const { stdout } = await execFileAsync(process.execPath, [
+      "--import", "tsx",
+      "--eval", `
+        const assert = require("node:assert/strict");
+        const path = require("node:path");
+        const { CanonicalMigrationSource } = require("./src/db/adapters/knex.adapter.ts");
+        (async () => {
+          const source = new CanonicalMigrationSource(path.resolve("src/db/migrations/sql"), "ts");
+          const migrations = await source.getMigrations([".ts"]);
+          assert.ok(migrations.length > 0);
+          for (const migration of migrations) {
+            const loaded = await source.getMigration(migration);
+            assert.equal(typeof loaded.up, "function");
+            assert.equal(typeof loaded.down, "function");
+          }
+          console.log("Migration modules loaded");
+        })().catch((error) => {
+          console.error(error);
+          process.exitCode = 1;
+        });
+      `,
+    ], { cwd: path.resolve(__dirname, "../../.."), timeout: 20_000 });
+
+    expect(stdout).toContain("Migration modules loaded");
   });
 });
