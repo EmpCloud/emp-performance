@@ -15,6 +15,7 @@ import {
 import { apiGet, apiPost, apiPut } from "@/api/client";
 import { formatDate } from "@/lib/utils";
 import toast from "react-hot-toast";
+import { useAuthStore } from "@/lib/auth-store";
 
 interface AgendaItem {
   id: string;
@@ -40,6 +41,7 @@ interface MeetingDetail {
 }
 
 export function MyOneOnOneDetailPage() {
+  const user = useAuthStore((state) => state.user);
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const [newItemTitle, setNewItemTitle] = useState("");
@@ -73,11 +75,13 @@ export function MyOneOnOneDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["meetings", id] });
       toast.success("Notes saved");
     },
+    onError: () => toast.error("Unable to save meeting notes. Please try again."),
   });
 
   const meeting = data?.data;
   const currentNotes = notes ?? meeting?.meeting_notes ?? "";
   const isCompleted = meeting?.status === "completed";
+  const canEditNotes = Boolean(user && (user.empcloudUserId === meeting?.manager_id || ["super_admin", "org_admin", "hr_admin", "hr_manager"].includes(user.role)));
 
   if (isLoading) {
     return (
@@ -213,12 +217,12 @@ export function MyOneOnOneDetailPage() {
           <textarea
             value={currentNotes}
             onChange={(e) => setNotes(e.target.value)}
-            disabled={isCompleted}
+            disabled={isCompleted || !canEditNotes}
             rows={12}
             className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
             placeholder="Meeting notes..."
           />
-          {!isCompleted && (
+          {!isCompleted && canEditNotes && (
             <button
               onClick={() => saveNotesMutation.mutate(currentNotes)}
               disabled={saveNotesMutation.isPending}
