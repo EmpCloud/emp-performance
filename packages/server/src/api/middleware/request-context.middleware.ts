@@ -27,7 +27,8 @@ export function requestContext(req: Request, res: Response, next: NextFunction):
 
   res.once("finish", () => {
     const elapsedNs = process.hrtime.bigint() - startedAt;
-    logger.info("http_request", {
+    const denied = [401, 403, 429].includes(res.statusCode);
+    logger.log(denied ? "warn" : "info", denied ? "security_request_denied" : "http_request", {
       requestId,
       method: req.method,
       path: (req.originalUrl || req.url).split("?", 1)[0],

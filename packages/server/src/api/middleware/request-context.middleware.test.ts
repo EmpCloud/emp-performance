@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
+import { logger } from "../../utils/logger";
 import { requestContext } from "./request-context.middleware";
 
 describe("requestContext", () => {
@@ -35,4 +36,14 @@ describe("requestContext", () => {
 
     expect(req.requestId).toMatch(/^[0-9a-f-]{36}$/);
   });
+});
+
+it("logs denied requests without credentials or query strings", () => {
+  const log = vi.spyOn(logger, "log").mockImplementation(() => logger);
+  const req: any = { headers: { authorization: "Bearer secret" }, method: "POST", originalUrl: "/api/v1/auth/login?password=secret", body: { password: "secret" } };
+  const res: any = new EventEmitter(); res.statusCode = 401; res.setHeader = vi.fn();
+  requestContext(req, res, vi.fn()); res.emit("finish");
+  expect(log).toHaveBeenCalledWith("warn", "security_request_denied", expect.objectContaining({ path: "/api/v1/auth/login", statusCode: 401 }));
+  expect(JSON.stringify(log.mock.calls)).not.toContain("secret");
+  log.mockRestore();
 });
