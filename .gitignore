@@ -52,3 +52,7 @@ docker/data/
 
 .deployment.env
 *.deployment.env
+
+# Browser test artifacts
+playwright-report/
+test-results/
