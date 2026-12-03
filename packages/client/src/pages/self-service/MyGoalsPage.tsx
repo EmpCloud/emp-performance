@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ArrowRight,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { apiGet, apiPost } from "@/api/client";
 import { invalidateGoalQueries } from "@/api/goal-cache";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -78,6 +79,7 @@ function GoalRow({ goal }: { goal: GoalWithKRs }) {
       setCheckInValue("");
       setCheckInNotes("");
     },
+    onError: () => toast.error("Unable to save your check-in. Please try again."),
   });
 
   return (
