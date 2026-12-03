@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -7,6 +8,7 @@ import { getUser } from "@/lib/auth-store";
 import type { ReviewView, PaginatedResponse } from "@emp-performance/shared";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Pagination } from "@/components/Pagination";
 
 const STATUS_BADGE: Record<string, { class: string; icon: typeof Clock }> = {
   pending: { class: "bg-gray-100 text-gray-700", icon: Clock },
@@ -18,6 +20,8 @@ export function MyReviewsPage() {
   const { t } = useTranslation();
   const user = getUser();
   const userId = user?.empcloudUserId;
+  const [toCompletePage, setToCompletePage] = useState(1);
+  const [aboutMePage, setAboutMePage] = useState(1);
 
   const typeLabel = (type: string) => {
     switch (type) {
@@ -44,11 +48,15 @@ export function MyReviewsPage() {
   };
 
   // Reviews I need to complete (where I am the reviewer)
-  const { data: toCompleteData, isLoading: loadingToComplete, error: toCompleteError } = useQuery({
-    queryKey: ["my-reviews-to-complete", userId],
+  const {
+    data: toCompleteData, isLoading: loadingToComplete, error: toCompleteError,
+    isSuccess: toCompleteSuccess, isFetching: fetchingToComplete,
+  } = useQuery({
+    queryKey: ["my-reviews-to-complete", userId, toCompletePage],
     queryFn: () =>
       apiGet<PaginatedResponse<ReviewView>>("/reviews", {
         reviewer_id: userId,
+        page: toCompletePage,
         perPage: 50,
       }),
     enabled: Boolean(userId),
@@ -56,29 +64,77 @@ export function MyReviewsPage() {
   });
 
   // Reviews about me (where I am the employee/reviewee)
-  const { data: aboutMeData, isLoading: loadingAboutMe, error: aboutMeError } = useQuery({
-    queryKey: ["my-reviews-about-me", userId],
+  const {
+    data: aboutMeData, isLoading: loadingAboutMe, error: aboutMeError,
+    isSuccess: aboutMeSuccess, isFetching: fetchingAboutMe,
+  } = useQuery({
+    queryKey: ["my-reviews-about-me", userId, aboutMePage],
     queryFn: () =>
       apiGet<PaginatedResponse<ReviewView>>("/reviews", {
         employee_id: userId,
+        page: aboutMePage,
         perPage: 50,
       }),
     enabled: Boolean(userId),
     retry: 1,
   });
 
+  // Count all unfinished reviews independently of the displayed page.
+  const { data: pendingCount, isPending: loadingPendingCount, isError: pendingCountError } = useQuery({
+    queryKey: ["my-reviews-pending-count", userId],
+    queryFn: async () => {
+      const results = await Promise.all(
+        ["pending", "draft"].map((status) =>
+          apiGet<PaginatedResponse<ReviewView>>("/reviews", {
+            reviewer_id: userId,
+            status,
+            page: 1,
+            perPage: 1,
+          }),
+        ),
+      );
+      return results.reduce((total, result) => {
+        if (!result.data) throw new Error("Review summary unavailable");
+        return total + result.data.total;
+      }, 0);
+    },
+    enabled: Boolean(userId),
+    retry: 1,
+  });
+
   const toComplete = toCompleteData?.data?.data ?? [];
   const aboutMe = aboutMeData?.data?.data ?? [];
+  const toCompletePager = toCompleteData?.data;
+  const aboutMePager = aboutMeData?.data;
 
-  const pendingCount = toComplete.filter((r) => r.status !== "submitted").length;
+  // A refreshed total can shrink after reviews or cycles are removed elsewhere.
+  // Wait for a successful, settled response before adjusting either list.
+  useEffect(() => {
+    if (!toCompleteSuccess || fetchingToComplete || !toCompletePager) return;
+    const lastPage = Math.max(1, toCompletePager.totalPages);
+    if (toCompletePage > lastPage) setToCompletePage(lastPage);
+  }, [toCompleteSuccess, fetchingToComplete, toCompletePager, toCompletePage]);
+
+  useEffect(() => {
+    if (!aboutMeSuccess || fetchingAboutMe || !aboutMePager) return;
+    const lastPage = Math.max(1, aboutMePager.totalPages);
+    if (aboutMePage > lastPage) setAboutMePage(lastPage);
+  }, [aboutMeSuccess, fetchingAboutMe, aboutMePager, aboutMePage]);
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{t("myReviews.title")}</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {pendingCount > 0
+        <p
+          role={pendingCountError ? "alert" : "status"}
+          className={`mt-1 text-sm ${pendingCountError ? "text-red-600" : "text-gray-500"}`}
+        >
+          {pendingCountError
+            ? t("myReviews.loadError")
+            : loadingPendingCount
+            ? t("common.loading")
+            : pendingCount > 0
             ? t(
                 pendingCount > 1
                   ? "myReviews.pendingCountPlural"
@@ -90,8 +146,8 @@ export function MyReviewsPage() {
       </div>
 
       {/* Reviews I need to complete */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">{t("myReviews.reviewsToComplete")}</h2>
+      <section className="space-y-4" aria-labelledby="reviews-to-complete-heading">
+        <h2 id="reviews-to-complete-heading" className="text-lg font-semibold text-gray-900">{t("myReviews.reviewsToComplete")}</h2>
         {toCompleteError ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center">
             <p className="text-sm text-red-600">{t("myReviews.loadError")}</p>
@@ -151,11 +207,19 @@ export function MyReviewsPage() {
             })}
           </div>
         )}
-      </div>
+        {!toCompleteError && toCompletePager && (
+          <Pagination
+            page={toCompletePager.page}
+            totalPages={toCompletePager.totalPages}
+            total={toCompletePager.total}
+            onPageChange={setToCompletePage}
+          />
+        )}
+      </section>
 
       {/* Reviews completed for me */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900">{t("myReviews.reviewsAboutMe")}</h2>
+      <section className="space-y-4" aria-labelledby="reviews-about-me-heading">
+        <h2 id="reviews-about-me-heading" className="text-lg font-semibold text-gray-900">{t("myReviews.reviewsAboutMe")}</h2>
         {aboutMeError ? (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center">
             <p className="text-sm text-red-600">{t("myReviews.loadError")}</p>
@@ -214,7 +278,15 @@ export function MyReviewsPage() {
             })}
           </div>
         )}
-      </div>
+        {!aboutMeError && aboutMePager && (
+          <Pagination
+            page={aboutMePager.page}
+            totalPages={aboutMePager.totalPages}
+            total={aboutMePager.total}
+            onPageChange={setAboutMePage}
+          />
+        )}
+      </section>
     </div>
   );
 }

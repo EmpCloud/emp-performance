@@ -118,6 +118,16 @@ export function MyReviewFormPage() {
       apiPost(`/reviews/${id}/competency-ratings`, data),
   });
 
+  async function invalidateReviewQueries() {
+    await Promise.all([
+      ["review", id],
+      ["my-reviews-to-complete"],
+      ["my-reviews-about-me"],
+      ["my-reviews-pending-count"],
+      ["analytics", "my-overview"],
+    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  }
+
   // Save draft
   const saveDraftMutation = useMutation({
     mutationFn: () =>
@@ -127,9 +137,7 @@ export function MyReviewFormPage() {
         strengths: strengths || undefined,
         improvements: improvements || undefined,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["review", id] });
-    },
+    onSuccess: invalidateReviewQueries,
   });
 
   // Submit review
@@ -141,8 +149,8 @@ export function MyReviewFormPage() {
         strengths: strengths || undefined,
         improvements: improvements || undefined,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["review", id] });
+    onSuccess: async () => {
+      await invalidateReviewQueries();
       navigate("/reviews/my");
     },
   });
