@@ -10,8 +10,26 @@ import { useAuthStore } from "./lib/auth-store";
 import { ConfirmDialogProvider } from "@/components/ConfirmDialog";
 import { ThemeProvider } from "@/lib/theme";
 
-// Load existing session from localStorage
-useAuthStore.getState().loadFromStorage();
+// Restore access through the HttpOnly refresh cookie before protected routes render.
+let bootstrap: Promise<void> | undefined;
+function SessionBootstrap({ children }: { children: React.ReactNode }) {
+  const [state, setState] = React.useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = React.useState(0);
+  React.useEffect(() => {
+    let active = true;
+    bootstrap ??= useAuthStore.getState().loadFromStorage();
+    bootstrap.then(() => { if (active) setState("ready"); }, () => {
+      bootstrap = undefined;
+      if (active) setState("error");
+    });
+    return () => { active = false; };
+  }, [attempt]);
+  if (state === "loading") return <p role="status">Loading session?</p>;
+  if (state === "error") return <div role="alert">Unable to restore your session. <button onClick={() => {
+    setState("loading"); setAttempt((value) => value + 1);
+  }}>Retry</button></div>;
+  return children;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,7 +43,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <ConfirmDialogProvider>
-            <App />
+            <SessionBootstrap><App /></SessionBootstrap>
           </ConfirmDialogProvider>
           <Toaster
             position="top-right"
