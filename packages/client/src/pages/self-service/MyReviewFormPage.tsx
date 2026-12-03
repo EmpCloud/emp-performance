@@ -133,9 +133,9 @@ export function MyReviewFormPage() {
     mutationFn: () =>
       apiPut(`/reviews/${id}`, {
         overall_rating: overallRating ? Number(overallRating) : undefined,
-        summary: summary || undefined,
-        strengths: strengths || undefined,
-        improvements: improvements || undefined,
+        summary,
+        strengths,
+        improvements,
       }),
     onSuccess: invalidateReviewQueries,
   });
@@ -146,8 +146,8 @@ export function MyReviewFormPage() {
       apiPost(`/reviews/${id}/submit`, {
         overall_rating: Number(overallRating),
         summary,
-        strengths: strengths || undefined,
-        improvements: improvements || undefined,
+        strengths,
+        improvements,
       }),
     onSuccess: async () => {
       await invalidateReviewQueries();
@@ -160,7 +160,7 @@ export function MyReviewFormPage() {
       ...prev,
       [competencyId]: { ...prev[competencyId], rating, comments: prev[competencyId]?.comments ?? "" },
     }));
-    rateMutation.mutate({ competency_id: competencyId, rating });
+    rateMutation.mutate({ competency_id: competencyId, rating, comments: competencyRatings[competencyId]?.comments ?? "" });
   }
 
   function handleCompetencyComment(competencyId: string, comments: string) {

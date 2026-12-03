@@ -39,7 +39,7 @@ interface CareerTrack {
 export function MyCareerPage() {
   const user = useAuthStore((s) => s.user);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["my-career-track", user?.empcloudUserId],
     queryFn: () =>
       apiGet<CareerTrack[]>(
@@ -57,7 +57,11 @@ export function MyCareerPage() {
         Your career path, current level, and next steps.
       </p>
 
-      {isLoading ? (
+      {isError ? (
+        <div role="alert" className="mt-8 text-red-600">Unable to load your career path.
+          <button className="ml-3 underline" onClick={() => { void refetch(); }}>Retry</button>
+        </div>
+      ) : isLoading ? (
         <div className="mt-8 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
