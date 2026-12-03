@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -46,7 +47,7 @@ export function MyOneOnOneDetailPage() {
   const [newItemTitle, setNewItemTitle] = useState("");
   const [notes, setNotes] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, isFetching, refetch } = useQuery({
     queryKey: ["meetings", id],
     queryFn: () => apiGet<MeetingDetail>(`/meetings/${id}`),
     enabled: !!id,
@@ -65,6 +66,7 @@ export function MyOneOnOneDetailPage() {
   const completeItemMutation = useMutation({
     mutationFn: (itemId: string) => apiPost(`/meetings/agenda/${itemId}/complete`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["meetings", id] }),
+    onError: () => toast.error("Unable to update the agenda item. Please try again."),
   });
 
   const saveNotesMutation = useMutation({
@@ -87,6 +89,13 @@ export function MyOneOnOneDetailPage() {
         <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
       </div>
     );
+  }
+
+  if (isError && !(isAxiosError(error) && error.response?.status === 404)) {
+    return <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-700">
+      <p>Unable to load meeting.</p>
+      <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">Retry meeting</button>
+    </div>;
   }
 
   if (!meeting) {
@@ -147,7 +156,8 @@ export function MyOneOnOneDetailPage() {
                   onClick={() => {
                     if (!item.is_discussed && !isCompleted) completeItemMutation.mutate(item.id);
                   }}
-                  disabled={item.is_discussed || isCompleted}
+                  aria-label={item.is_discussed ? "Agenda item discussed" : "Mark agenda item discussed"}
+                  disabled={item.is_discussed || isCompleted || completeItemMutation.isPending}
                   className="mt-0.5 flex-shrink-0"
                 >
                   {item.is_discussed ? (

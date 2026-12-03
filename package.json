@@ -32,6 +32,7 @@
     "db:seed": "pnpm --filter @emp-performance/server db:seed",
     "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist",
     "test:loading": "playwright test --config playwright.loading.config.ts",
+    "test:actions": "playwright test --config playwright.actions.config.ts",
     "test:personal": "playwright test --config playwright.personal.config.ts"
   },
   "devDependencies": {
