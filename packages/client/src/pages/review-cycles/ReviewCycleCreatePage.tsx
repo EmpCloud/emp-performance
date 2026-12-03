@@ -4,7 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Save } from "lucide-react";
 import { apiPost, apiGet } from "@/api/client";
-import type { CompetencyFramework, ReviewCycle } from "@emp-performance/shared";
+import type {
+  CompetencyFramework,
+  PaginatedResponse,
+  ReviewCycle,
+} from "@emp-performance/shared";
 
 const CYCLE_TYPES = [
   { value: "quarterly", labelKey: "typeQuarterly" },
@@ -27,11 +31,18 @@ export function ReviewCycleCreatePage() {
     description: "",
   });
 
-  const { data: frameworksData } = useQuery({
-    queryKey: ["frameworks"],
-    queryFn: () => apiGet<CompetencyFramework[]>("/competencies"),
+  const {
+    data: frameworksData,
+    isLoading: frameworksLoading,
+    isError: frameworksError,
+  } = useQuery({
+    queryKey: ["frameworks", "review-cycle-create"],
+    queryFn: () =>
+      apiGet<PaginatedResponse<CompetencyFramework>>("/competencies", {
+        perPage: 100,
+      }),
   });
-  const frameworks = frameworksData?.data ?? [];
+  const frameworks = frameworksData?.data?.data ?? [];
 
   const createMutation = useMutation({
     mutationFn: (data: typeof form) =>
@@ -183,9 +194,16 @@ export function ReviewCycleCreatePage() {
               name="framework_id"
               value={form.framework_id}
               onChange={handleChange}
+              disabled={frameworksLoading}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="">{t("reviewCycleCreate.noFramework")}</option>
+              <option value="">
+                {frameworksLoading
+                  ? t("common.loading")
+                  : frameworksError
+                    ? t("common.noData")
+                    : t("reviewCycleCreate.noFramework")}
+              </option>
               {frameworks.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
