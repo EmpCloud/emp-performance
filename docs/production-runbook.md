@@ -58,7 +58,7 @@ out of band before storing it in GitHub.
 
 ## Host prerequisites
 
-Install Node.js 20, Corepack, Git, and PM2. The deployment user must be able to:
+Install Node.js 24 LTS, Corepack, Git, and PM2. The deployment user must be able to:
 
 1. Fetch `origin/main` from the repository.
 2. Create sibling release worktrees.
