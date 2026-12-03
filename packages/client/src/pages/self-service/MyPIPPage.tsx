@@ -73,7 +73,7 @@ export function MyPIPPage() {
   const [ackNote, setAckNote] = useState("");
 
   // Find the user's active PIP
-  const { data: listData, isLoading: listLoading } = useQuery({
+  const { data: listData, isLoading: listLoading, isError: listError, refetch: retryList } = useQuery({
     queryKey: ["my-pips", user?.empcloudUserId],
     queryFn: () =>
       apiGet<PaginatedResponse<PerformanceImprovementPlan>>("/pips", {
@@ -87,7 +87,7 @@ export function MyPIPPage() {
   const activePipId = listData?.data?.data?.[0]?.id;
 
   // Also check for extended
-  const { data: extendedData } = useQuery({
+  const { data: extendedData, isLoading: extendedLoading, isError: extendedError, refetch: retryExtended } = useQuery({
     queryKey: ["my-pips-extended", user?.empcloudUserId],
     queryFn: () =>
       apiGet<PaginatedResponse<PerformanceImprovementPlan>>("/pips", {
@@ -95,12 +95,12 @@ export function MyPIPPage() {
         status: "extended",
         perPage: 1,
       }),
-    enabled: !!user && !activePipId,
+    enabled: !!user && !listLoading && !listError && !activePipId,
   });
 
   const pipId = activePipId || extendedData?.data?.data?.[0]?.id;
 
-  const { data: pipData, isLoading: pipLoading } = useQuery({
+  const { data: pipData, isLoading: pipLoading, isError: pipError, refetch: retryDetail } = useQuery({
     queryKey: ["my-pip-detail", pipId],
     queryFn: () => apiGet<PIPFull>(`/pips/${pipId}`),
     enabled: !!pipId,
@@ -129,7 +129,13 @@ export function MyPIPPage() {
       toast.error(err.response?.data?.error?.message || "Failed to acknowledge PIP"),
   });
 
-  if (listLoading || pipLoading) {
+  if (listError || (!activePipId && extendedError) || (pipId && pipError)) {
+    return <div role="alert">Unable to load your performance improvement plan.
+      <button onClick={() => { if (listError) void retryList(); else if (pipId) void retryDetail(); else void retryExtended(); }}>Retry</button>
+    </div>;
+  }
+
+  if (listLoading || (!activePipId && extendedLoading) || pipLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
