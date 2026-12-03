@@ -2,7 +2,7 @@
   "name": "emp-performance",
   "version": "0.1.0",
   "private": true,
-  "description": "Open-source performance management system — part of the EmpCloud HRMS ecosystem",
+  "description": "Open-source performance management system \u00e2\u20ac\u201d part of the EmpCloud HRMS ecosystem",
   "license": "GPL-3.0",
   "repository": {
     "type": "git",
@@ -30,7 +30,8 @@
     "db:migrate": "pnpm --filter @emp-performance/server db:migrate",
     "db:migrate:prod": "pnpm --filter @emp-performance/server db:migrate:prod",
     "db:seed": "pnpm --filter @emp-performance/server db:seed",
-    "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist"
+    "clean": "rm -rf node_modules packages/*/node_modules packages/*/dist",
+    "test:personal": "playwright test --config playwright.personal.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
