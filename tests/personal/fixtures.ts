@@ -20,16 +20,13 @@ export function notification(overrides: Partial<TestNotification> = {}): TestNot
 }
 
 /** Local browser fixtures: no credentials, real API calls, or database writes. */
-export async function mockShell(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem("access_token", "followup-browser-test");
-    localStorage.setItem("emp-performance-language", "en");
-    localStorage.setItem("user", JSON.stringify({
-      id: 7, empcloudUserId: 7, empcloudOrgId: 1, orgId: 1,
-      role: "hr_admin", performanceProfileId: null, email: "admin@example.test",
-      firstName: "Test", lastName: "Admin", orgName: "Test Organization",
-    }));
-  });
+export async function mockShell(page: Page, role = "hr_admin") {
+  const user = {
+    id: 7, empcloudUserId: 7, empcloudOrgId: 1, orgId: 1,
+    role, performanceProfileId: null, email: "admin@example.test",
+    firstName: "Test", lastName: "Admin", orgName: "Test Organization",
+  };
+  await page.addInitScript(() => localStorage.setItem("emp-performance-language", "en"));
   const state = {
     notifications: [] as TestNotification[],
     failPreview: false, failUnread: false, failMarkRead: false, failMarkAll: false, failDelete: false,
@@ -44,6 +41,8 @@ export async function mockShell(page: Page) {
     const method = route.request().method();
     state.requests.push({ path, method, params: Object.fromEntries(url.searchParams) });
     const ok = (data: unknown) => route.fulfill({ json: { success: true, data } });
+    if (path === "/auth/refresh-token") return ok({ accessToken: "test-access-token" });
+    if (path === "/auth/me") return ok(user);
     const unavailable = () => route.fulfill({ status: 503, json: { success: false, error: { code: "UNAVAILABLE", message: "Test service unavailable" } } });
     if (path === "/analytics/overview" || path === "/analytics/my-overview") return ok({ activeCycles: 0, pendingReviews: 0, goalCompletionRate: 0, pipCount: 0, feedbackCount: 0, totalGoals: 0, completedGoals: 0 });
     if (path === "/goals") return ok(paginate([]));

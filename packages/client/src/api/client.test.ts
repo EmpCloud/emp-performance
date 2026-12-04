@@ -5,6 +5,7 @@ let axios: typeof import("axios")["default"];
 let api: typeof import("./client")["api"];
 let previousAdapter: typeof axios.defaults.adapter;
 let storage: Map<string, string>;
+let session: typeof import("../lib/session");
 
 function deferred() {
   let resolve!: () => void;
@@ -37,9 +38,12 @@ beforeEach(async () => {
   axios = (await import("axios")).default;
   previousAdapter = axios.defaults.adapter;
   api = (await import("./client")).api;
+  session = await import("../lib/session");
+  session.setAccessToken("expired-access");
 });
 
 afterEach(() => {
+  expect(storage.has("access_token")).toBe(false);
   axios.defaults.adapter = previousAdapter;
 });
 
@@ -68,7 +72,7 @@ describe("access token refresh", () => {
     expect(refreshes).toBe(1);
     gate.resolve();
     expect((await requests).map((result) => result.data.url)).toEqual(["/overview", "/goals", "/notifications"]);
-    expect(storage.get("access_token")).toBe("new-access");
+    expect(session.getAccessToken()).toBe("new-access");
     expect(window.location.href).toBe("/dashboard");
   });
 
@@ -146,12 +150,12 @@ describe("access token refresh", () => {
     await vi.waitFor(() => expect(initialRequests).toBe(2));
     gate.resolve();
     expect((await requests).map((result) => result.status)).toEqual(["rejected", "rejected"]);
-    expect(storage.get("access_token")).toBe("expired-access");
+    expect(session.getAccessToken()).toBe("expired-access");
     expect(storage.get("user")).toBe("original-user");
     expect(window.location.href).toBe("/dashboard");
     expect((await api.get("/overview")).data).toEqual({ recovered: true });
     expect(refreshes).toBe(2);
-    expect(storage.get("access_token")).toBe("recovered-access");
+    expect(session.getAccessToken()).toBe("recovered-access");
   });
 
   it("reuses the new token when an old request's 401 arrives after refresh completed", async () => {
@@ -192,7 +196,7 @@ describe("access token refresh", () => {
 
     const result = Promise.allSettled([api.patch("/goals/first-user-goal", { status: "completed" })]);
     await vi.waitFor(() => expect(resourceRequests).toBe(1));
-    storage.set("access_token", "different-session");
+    session.setAccessToken("different-session");
     storage.set("user", "different-user");
     lateResponse.resolve();
     const [settled] = await result;
@@ -200,7 +204,7 @@ describe("access token refresh", () => {
     if (settled.status === "rejected") expect(axios.isCancel(settled.reason)).toBe(true);
     expect(resourceRequests).toBe(1);
     expect(refreshes).toBe(0);
-    expect(storage.get("access_token")).toBe("different-session");
+    expect(session.getAccessToken()).toBe("different-session");
   });
 
   it("rechecks the session before the retry's request interceptor attaches credentials", async () => {
@@ -226,14 +230,14 @@ describe("access token refresh", () => {
     try {
       const result = Promise.allSettled([api.post("/goals", { title: "First user's goal" })]);
       await vi.waitFor(() => expect(replayWaiting).toBe(true));
-      storage.set("access_token", "different-session");
+      session.setAccessToken("different-session");
       storage.set("user", "different-user");
       beforeReplay.resolve();
       const [settled] = await result;
       expect(settled.status).toBe("rejected");
       if (settled.status === "rejected") expect(axios.isCancel(settled.reason)).toBe(true);
       expect(resourceRequests).toBe(1);
-      expect(storage.get("access_token")).toBe("different-session");
+      expect(session.getAccessToken()).toBe("different-session");
     } finally {
       api.interceptors.request.eject(interceptor);
     }
@@ -256,6 +260,7 @@ describe("access token refresh", () => {
     const result = Promise.allSettled([api.get("/overview")]);
     await vi.waitFor(() => expect(refreshes).toBe(1));
     storage.clear();
+    session.setAccessToken(null);
     gate.resolve();
     const [settled] = await result;
     expect(settled.status).toBe("rejected");
@@ -279,11 +284,11 @@ describe("access token refresh", () => {
 
     const result = Promise.allSettled([api.get("/overview")]);
     await vi.waitFor(() => expect(refreshes).toBe(1));
-    storage.set("access_token", "different-session");
+    session.setAccessToken("different-session");
     storage.set("user", "different-user");
     gate.resolve();
     expect((await result)[0].status).toBe("rejected");
-    expect(storage.get("access_token")).toBe("different-session");
+    expect(session.getAccessToken()).toBe("different-session");
     expect(storage.get("user")).toBe("different-user");
     expect(window.location.href).toBe("/dashboard");
   });
@@ -296,6 +301,7 @@ describe("access token refresh", () => {
     });
     await expect(api.post("/auth/login", {})).rejects.toMatchObject({ response: { status: 401 } });
     storage.clear();
+    session.setAccessToken(null);
     await expect(api.get("/overview")).rejects.toMatchObject({ response: { status: 401 } });
     expect(requested).toEqual(["/auth/login", "/overview"]);
   });

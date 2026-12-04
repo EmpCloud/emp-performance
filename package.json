@@ -27,6 +27,7 @@
     "test:followup": "playwright test --config playwright.followup.config.ts",
     "lint": "pnpm -r run lint",
     "smoke": "node scripts/smoke-check.mjs",
+    "test:security-browser": "playwright test --config playwright.security.config.ts",
     "db:migrate": "pnpm --filter @emp-performance/server db:migrate",
     "db:migrate:prod": "pnpm --filter @emp-performance/server db:migrate:prod",
     "db:seed": "pnpm --filter @emp-performance/server db:seed",
@@ -40,7 +41,7 @@
     "concurrently": "^9.1.0"
   },
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=24.0.0 <25",
     "pnpm": ">=9.0.0"
   },
   "pnpm": {

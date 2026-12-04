@@ -216,7 +216,7 @@ export async function login(
   const accessToken = signAccessToken(payload);
   const refreshToken = await issueRefreshToken(user.id, user.organization_id, ctx);
 
-  logger.info(`User logged in: ${user.email} (org: ${org.name})`);
+  logger.info("user_login", { userId: user.id, organizationId: org.id });
 
   return {
     user: payload,
@@ -260,7 +260,7 @@ export async function register(data: RegisterData, ctx?: SessionContext): Promis
   const accessToken = signAccessToken(payload);
   const refreshToken = await issueRefreshToken(user.id, org.id, ctx);
 
-  logger.info(`New organization registered: ${org.name} by ${user.email}`);
+  logger.info("organization_registered", { userId: user.id, organizationId: org.id });
 
   return {
     user: payload,
@@ -368,7 +368,7 @@ export async function ssoLogin(empcloudToken: string, ctx?: SessionContext): Pro
   const accessToken = signAccessToken(payload);
   const refreshTokenValue = await issueRefreshToken(user.id, user.organization_id, ctx);
 
-  logger.info(`SSO login: ${user.email} (org: ${org.name})`);
+  logger.info("sso_login", { userId: user.id, organizationId: org.id });
 
   return {
     user: payload,
@@ -527,7 +527,7 @@ export async function requestPasswordReset(
 ): Promise<{ token: string; userId: number; email: string } | null> {
   const user = await findUserByEmail(email);
   if (!user) {
-    logger.info(`Password reset requested for unknown email: ${email}`);
+    logger.info("password_reset_unknown_account");
     return null;
   }
 

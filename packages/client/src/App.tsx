@@ -47,7 +47,6 @@ function SSOGate({ children }: { children: React.ReactNode }) {
         setReady(true);
       } catch (err: any) {
         if (cancelled) return;
-        console.error("SSO exchange failed:", err);
         setError("SSO login failed. Please try logging in manually.");
         setReady(true);
       }

@@ -1,4 +1,7 @@
 import { create } from "zustand";
+import axios from "axios";
+import { apiGet } from "@/api/client";
+import { getAccessToken, setAccessToken, refreshSession } from "./session";
 import type { CanonicalRole } from "@emp-performance/shared";
 import { sanitizeEmpCloudReturnUrl } from "./sso-return-url";
 
@@ -21,7 +24,7 @@ interface AuthState {
   isAuthenticated: boolean;
   login: (user: AuthUser, tokens: { accessToken: string }) => void;
   logout: () => void;
-  loadFromStorage: () => void;
+  loadFromStorage: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -30,56 +33,49 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
 
   login: (user, tokens) => {
-    localStorage.setItem("access_token", tokens.accessToken);
+    setAccessToken(tokens.accessToken);
     localStorage.removeItem("refresh_token");
-    localStorage.setItem("user", JSON.stringify(user));
+    localStorage.removeItem("user");
     set({
-      user,
+      user: { ...user, id: user.empcloudUserId, orgId: user.empcloudOrgId },
       accessToken: tokens.accessToken,
       isAuthenticated: true,
     });
   },
 
-  logout: () => {
-    // Revoke and clear the HttpOnly refresh cookie even if the access token has
-    // expired. Local teardown remains immediate and independent of the request.
-    const base = (import.meta as any).env?.VITE_API_URL || "/api/v1";
-    try {
-      void fetch(`${base}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-        keepalive: true,
-      });
-    } catch {
-        // ignore — local teardown proceeds regardless
-    }
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
+  logout: async () => {
+    setAccessToken(null);
     localStorage.removeItem("user");
     localStorage.removeItem("sso_source");
     localStorage.removeItem("empcloud_return_url");
     set({ user: null, accessToken: null, isAuthenticated: false });
+    const base = (import.meta as any).env?.VITE_API_URL || "/api/v1";
+    try {
+      await fetch(`${base}/auth/logout`, {
+        method: "POST", credentials: "include", keepalive: true,
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch {
+      // Local teardown is complete even if the server cannot be reached.
+    }
     window.location.href = "/login";
   },
 
-  loadFromStorage: () => {
-    localStorage.removeItem("refresh_token");
-    const token = localStorage.getItem("access_token");
-    const userStr = localStorage.getItem("user");
-    if (token && userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        set({
-          user,
-          accessToken: token,
-          isAuthenticated: true,
-        });
-      } catch {
-        // corrupted — clear
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        localStorage.removeItem("user");
-      }
+  loadFromStorage: async () => {
+    setAccessToken(null);
+    localStorage.removeItem("user");
+    // SSO establishes its own session; avoid rotating an unrelated old cookie.
+    if (new URLSearchParams(window.location.search).has("sso_token")) return;
+    try {
+      const token = await refreshSession();
+      const result = await apiGet<Omit<AuthUser, "id" | "orgId">>("/auth/me");
+      if (!result.data) throw new Error("Missing session identity");
+      const user = { ...result.data, id: result.data.empcloudUserId, orgId: result.data.empcloudOrgId };
+      set({ user, accessToken: token, isAuthenticated: true });
+    } catch (error) {
+      setAccessToken(null);
+      if (axios.isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) return;
+      throw error;
     }
   },
 }));
@@ -119,13 +115,10 @@ export function handleSSOToken(token: string): string {
 
 // Convenience helpers (non-hook)
 export function getUser(): AuthUser | null {
-  const raw = localStorage.getItem("user");
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+  return useAuthStore.getState().user;
 }
-
 export function getToken(): string | null {
-  return localStorage.getItem("access_token");
+  return getAccessToken();
 }
 
 export function isLoggedIn(): boolean {
