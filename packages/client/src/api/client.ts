@@ -1,7 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import type { ApiResponse } from "@emp-performance/shared";
 
-import { API_BASE, getAccessToken, getSessionGeneration, setAccessToken, refreshSession } from "@/lib/session";
+import { API_BASE, getAccessToken, getSessionGeneration, setAccessToken, refreshSession } from "../lib/session";
 
 export const api = axios.create({
   baseURL: API_BASE,

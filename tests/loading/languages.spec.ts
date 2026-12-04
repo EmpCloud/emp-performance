@@ -43,3 +43,8 @@ test("uses bundled English when a translation download fails", async ({ page }) 
   expect(result.translated).not.toBe("nav.changeLanguage");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
+
+// Loading tests model a signed-out visitor without contacting a real backend.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/auth/refresh-token", (route) => route.fulfill({ status: 401, json: { success: false } }));
+});

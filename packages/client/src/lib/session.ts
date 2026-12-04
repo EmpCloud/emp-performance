@@ -19,12 +19,12 @@ export function refreshSession(): Promise<string> {
   const pending = axios.post(`${API_BASE}/auth/refresh-token`, {}, {
     withCredentials: true, timeout: 30000,
   }).then(({ data }) => {
-    if (started !== generation) throw new Error("Session changed during refresh");
-    if (!data.success || typeof data.data?.accessToken !== "string") throw new Error("Invalid refresh response");
+    if (started !== generation) throw new axios.CanceledError("Session changed during refresh");
+    if (!data.success || (typeof data.data?.accessToken !== "string" || !data.data.accessToken)) throw new Error("Invalid refresh response");
     accessToken = data.data.accessToken;
     return accessToken!;
   }).catch((error) => {
-    if (started !== generation) throw new Error("Session changed during refresh");
+    if (started !== generation) throw new axios.CanceledError("Session changed during refresh");
     throw error;
   }).finally(() => { if (refresh === pending) refresh = null; });
   refresh = pending;

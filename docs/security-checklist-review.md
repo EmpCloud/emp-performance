@@ -1,6 +1,6 @@
 # Performance module security checklist review
 
-Date: 2026-12-03. Baseline: origin/main at 621e8d3. Other open PRs are not included.
+Date: 2026-12-04. Replacement for closed PR #88, reconciled with origin/main at e91f9ea (merged PRs #83?#87). Checklist counts retain the original audit categorization.
 
 46 of 90 checkpoints pass at repository scope: 37 already satisfied and 9 newly cleared. 16 partial, 19 need operational verification, 1 missing, and 8 not applicable. N/A and unverified items are not counted as cleared.
 
@@ -17,7 +17,7 @@ The module has no file-upload feature and uses SQL rather than MongoDB. Generate
 - Removed raw SSO console errors and auth email/name log messages, log 401/403/429 as security events, and use Express-validated client IPs.
 - Moved repository Node targets to 24 LTS; added weekly Dependabot configuration; patched i18next.
 - Reject explicit HTTP/unsafe production API URLs at build time.
-- 444 server tests and 6 browser tests passed; full monorepo build passed. Insecure production API URL build rejected as expected. Production dependency audit: zero known vulnerabilities after patch. Outdated-package check completed; not all packages were upgraded to latest.
+- 451 server tests, 14 API-client tests and 6 security browser tests passed; full monorepo build passed. Insecure production API URL build rejected as expected. Production dependency audit: zero known vulnerabilities after patch. Outdated-package check completed; not all packages were upgraded to latest.
 
 ## Important remaining work
 
@@ -27,7 +27,7 @@ The module has no file-upload feature and uses SQL rather than MongoDB. Generate
 - Migrate client nginx to a non-root runtime and validate deployment port mappings.
 - Verify TLS/redirect, DB grants/encryption/backups, private networks, SSH/firewall, host patches and monitoring with the deployment owner.
 - Run broader XSS/injection tests and authenticated ZAP scans against an authorized staging environment.
-- PR #83 also modifies the API client; reconcile overlapping session changes before merging both. These changes are based on main, not on unmerged fixes.
+- The merged PR #83 API-client session-generation guards and late-401 reuse are preserved with in-memory tokens. Existing browser fixtures now mock cookie restoration and authenticated identity rather than seeding browser tokens. All browser workflows use Node 24.
 
 ## External references
 
