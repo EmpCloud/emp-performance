@@ -91,9 +91,16 @@ const STATUS_STYLES: Record<OutboxStatus, string> = {
 
 function apiErrorMessage(error: unknown, fallback: string): string {
   const candidate = error as {
-    response?: { data?: { error?: { message?: string } } };
+    response?: { data?: { requestId?: string; error?: { message?: string } } };
   };
-  return candidate.response?.data?.error?.message ?? fallback;
+  const data = candidate?.response?.data;
+  const serverMessage = data?.error?.message;
+  // Production intentionally hides internal errors. Keep the useful page
+  // context and include the correlation ID for looking up server logs.
+  const message = !serverMessage || serverMessage === "An unexpected error occurred"
+    ? fallback
+    : serverMessage;
+  return data?.requestId ? `${message} (${data.requestId})` : message;
 }
 
 function formatDateTime(value: string | null): string {
@@ -805,7 +812,7 @@ function HealthCard({
         <p className="text-sm font-medium">{label}</p>
         <span aria-hidden="true">{icon}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold text-gray-950">{value}</p>
+      <p className="mt-2 text-2xl font-bold">{value}</p>
     </div>
   );
 }

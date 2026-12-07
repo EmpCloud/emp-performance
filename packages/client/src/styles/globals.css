@@ -59,6 +59,7 @@
 .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #374151 !important; }
 
 /* Text ------------------------------------------------------------- */
+.dark .text-gray-950 { color: #f9fafb !important; }
 .dark .text-gray-900 { color: #f3f4f6 !important; }
 .dark .text-gray-800 { color: #e5e7eb !important; }
 .dark .text-gray-700 { color: #d1d5db !important; }
@@ -66,6 +67,21 @@
 .dark .text-gray-500 { color: #9ca3af !important; }
 .dark .text-gray-400 { color: #6b7280 !important; }
 .dark .text-gray-300 { color: #4b5563 !important; }
+
+/* The talent matrix keeps its category colors in both themes. The shared
+   gray text overrides require matching dark surfaces, including on hover. */
+.dark .nine-box-cell.bg-amber-50 { background-color: #302313; }
+.dark .nine-box-cell.bg-amber-50:hover { background-color: #46321a; }
+.dark .nine-box-cell.bg-blue-50 { background-color: #152943; }
+.dark .nine-box-cell.bg-blue-50:hover { background-color: #1d3a5c; }
+.dark .nine-box-cell.bg-green-50 { background-color: #102f26; }
+.dark .nine-box-cell.bg-green-50:hover { background-color: #174536; }
+.dark .nine-box-cell.bg-orange-50 { background-color: #342217; }
+.dark .nine-box-cell.bg-orange-50:hover { background-color: #4a3020; }
+.dark .nine-box-cell.bg-yellow-50 { background-color: #302b14; }
+.dark .nine-box-cell.bg-yellow-50:hover { background-color: #46401c; }
+.dark .nine-box-cell.bg-red-50 { background-color: #351c25; }
+.dark .nine-box-cell.bg-red-50:hover { background-color: #4d2633; }
 
 /* Hover states ----------------------------------------------------- */
 .dark .hover\:bg-gray-50:hover { background-color: #1f2937 !important; }

@@ -544,6 +544,26 @@ VITE_SSO_LOGIN_URL=http://localhost:3000/sso/emp-performance
 VITE_EMPCLOUD_RETURN_ORIGINS=https://app.empcloud.com
 ```
 
+### Preview the client with the live API
+
+Run `pnpm dev:live` and open `http://localhost:5177`. Sign in with a live
+Performance account. This mode uses `.env.live` to proxy `/api/v1` to
+`https://performance.empcloud.com`; it does not require a local backend or
+database. Writes made through this preview affect live records.
+
+The normal `pnpm dev` command continues to use the local backend. Do not store
+account credentials in environment files. If an exported `VITE_API_URL` is set
+in your shell, unset it before starting live mode so the same-origin proxy is used.
+To use the live API with your normal local startup, copy `.env.live` to the
+Git-ignored `.env.local` and restart Vite. Use the URL printed by that server.
+
+The 9-Box Grid only maps employees with both a finalized performance rating
+and a potential assessment in the selected cycle. A cycle with no such data
+correctly shows an empty grid. Integration Health requires a working outbox
+API and the outbox migrations (`024_integration_outbox` and
+`028_integration_outbox_operations`) on the deployed database. Use the request
+ID shown with a loading error to locate its cause in the server logs.
+
 ### Docker
 
 The repository provides independently deployable server and client images. A

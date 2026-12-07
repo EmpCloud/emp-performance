@@ -15,6 +15,7 @@
     "dev": "concurrently \"pnpm run dev:server\" \"pnpm run dev:client\"",
     "dev:server": "pnpm --filter @emp-performance/server dev",
     "dev:client": "pnpm --filter @emp-performance/client dev",
+    "dev:live": "pnpm --filter @emp-performance/client dev --mode live",
     "build": "pnpm -r run build",
     "build:server": "pnpm --filter @emp-performance/server build",
     "build:client": "pnpm --filter @emp-performance/client build",

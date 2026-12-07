@@ -73,7 +73,7 @@ export function NineBoxPage() {
   const [formRating, setFormRating] = useState<number>(3);
   const [formNotes, setFormNotes] = useState<string>("");
 
-  const { data: cyclesData } = useQuery({
+  const cyclesQuery = useQuery({
     queryKey: ["review-cycles-list"],
     queryFn: () =>
       // List all cycles (like the Analytics distribution selector). Nine-box
@@ -85,40 +85,40 @@ export function NineBoxPage() {
       }),
   });
 
-  const cycles = cyclesData?.data?.data || [];
+  const cycles = cyclesQuery.data?.data?.data || [];
 
   // Wait for the user to pick a cycle — auto-selecting the most recent
   // one was misleading, since the page presented data without the user
   // realising it (#23).
   const activeCycleId = selectedCycleId;
 
-  const { data: nineBoxData, isLoading } = useQuery({
+  const nineBoxQuery = useQuery({
     queryKey: ["nine-box", activeCycleId],
     queryFn: () => apiGet<NineBoxData>("/analytics/nine-box", { cycleId: activeCycleId }),
     enabled: !!activeCycleId,
   });
 
-  const boxes = nineBoxData?.data?.boxes;
-  const totalEmployees = nineBoxData?.data?.totalEmployees ?? 0;
+  const boxes = nineBoxQuery.data?.data?.boxes;
+  const totalEmployees = nineBoxQuery.data?.data?.totalEmployees ?? 0;
 
   const selectedBoxData = selectedBox && boxes ? boxes[selectedBox] : null;
 
   // A5: org users for the employee picker
-  const { data: usersData } = useQuery({
+  const usersQuery = useQuery({
     queryKey: ["org-users-picker"],
     queryFn: () => apiGet<OrgUser[]>("/users", { limit: 500 }),
     enabled: !!activeCycleId,
   });
-  const orgUsers = usersData?.data || [];
+  const orgUsers = usersQuery.data?.data || [];
 
   // A5: existing potential assessments for the cycle
-  const { data: assessmentsData } = useQuery({
+  const assessmentsQuery = useQuery({
     queryKey: ["potential-assessments", activeCycleId],
     queryFn: () =>
       apiGet<PotentialAssessment[]>("/analytics/potential-assessments", { cycleId: activeCycleId }),
     enabled: !!activeCycleId,
   });
-  const assessments = assessmentsData?.data || [];
+  const assessments = assessmentsQuery.data?.data || [];
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["potential-assessments", activeCycleId] });
@@ -185,8 +185,15 @@ export function NineBoxPage() {
         {/* Cycle Selector */}
         <div className="relative">
           <select
+            aria-label="Review cycle"
             value={activeCycleId}
-            onChange={(e) => setSelectedCycleId(e.target.value)}
+            onChange={(e) => {
+              setSelectedCycleId(e.target.value);
+              setSelectedBox(null);
+              setFormEmployeeId("");
+              setFormRating(3);
+              setFormNotes("");
+            }}
             className="appearance-none rounded-lg border border-gray-300 bg-white px-4 py-2 pr-10 text-sm font-medium text-gray-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
             <option value="">Select cycle...</option>
@@ -200,18 +207,27 @@ export function NineBoxPage() {
         </div>
       </div>
 
-      {!activeCycleId ? (
+      {cyclesQuery.isError ? (
+        <QueryError message="Unable to load review cycles." onRetry={() => void cyclesQuery.refetch()} />
+      ) : !activeCycleId ? (
         <div className="mt-12 flex flex-col items-center justify-center text-gray-400">
           <Grid3X3 className="h-16 w-16 mb-4" />
-          <p className="text-lg font-medium">Select a completed review cycle</p>
+          <p className="text-lg font-medium">{cyclesQuery.isLoading ? "Loading review cycles…" : cycles.length ? "Select a review cycle" : "No review cycles available"}</p>
           <p className="text-sm">The 9-box grid requires performance ratings and potential assessments.</p>
         </div>
-      ) : isLoading ? (
+      ) : nineBoxQuery.isLoading ? (
         <div className="mt-12 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
+      ) : nineBoxQuery.isError ? (
+        <QueryError message="Unable to load the 9-box grid." onRetry={() => void nineBoxQuery.refetch()} />
       ) : (
         <div className="mt-6">
+          {totalEmployees === 0 && (
+            <p className="mb-4 rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-600" role="status">
+              No employees mapped for this cycle. Employees need both a finalized performance rating and a potential assessment to appear in the grid.
+            </p>
+          )}
           {/* Grid */}
           <div className="flex items-stretch gap-3">
             {/* Y-axis: vertical "Potential" title + per-row labels */}
@@ -221,7 +237,7 @@ export function NineBoxPage() {
                   Potential &uarr;
                 </span>
               </div>
-              <div className="flex w-24 flex-col">
+              <div className="flex w-14 sm:w-24 flex-col">
                 {POTENTIAL_LABELS.map((label) => (
                   <div
                     key={label}
@@ -245,15 +261,17 @@ export function NineBoxPage() {
 
                   return (
                     <button
+                      type="button"
+                      aria-pressed={isSelected}
                       key={cell.name}
                       onClick={() => setSelectedBox(isSelected ? null : cell.name)}
                       className={`
-                        relative rounded-xl border-2 p-4 text-left transition-all min-h-[140px] overflow-hidden
+                        nine-box-cell relative rounded-xl border-2 p-2 sm:p-4 text-left transition-colors min-h-[140px] overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500
                         ${cell.bgColor} ${cell.color}
                         ${isSelected ? "ring-2 ring-brand-500 ring-offset-2 shadow-lg" : "shadow-sm"}
                       `}
                     >
-                      <div className="text-sm font-semibold text-gray-800 truncate">{cell.name}</div>
+                      <div className="text-sm font-semibold text-gray-800 break-words">{cell.name}</div>
                       <div className="mt-2 flex items-center gap-1.5">
                         <Users className="h-4 w-4 text-gray-500 shrink-0" />
                         <span className="text-2xl font-bold text-gray-900">{count}</span>
@@ -263,13 +281,13 @@ export function NineBoxPage() {
                           {boxData!.employees.slice(0, 3).map((emp) => (
                             <span
                               key={emp.id}
-                              className="inline-block rounded-full bg-white/70 px-2 py-0.5 text-xs text-gray-600 border border-gray-200 truncate max-w-full"
+                              className="inline-block rounded-full bg-white/70 dark:bg-gray-900/70 px-2 py-0.5 text-xs text-gray-600 border border-gray-200 truncate max-w-full"
                             >
                               {emp.name}
                             </span>
                           ))}
                           {count > 3 && (
-                            <span className="inline-block rounded-full bg-white/70 px-2 py-0.5 text-xs text-gray-500 border border-gray-200">
+                            <span className="inline-block rounded-full bg-white/70 dark:bg-gray-900/70 px-2 py-0.5 text-xs text-gray-500 border border-gray-200">
                               +{count - 3} more
                             </span>
                           )}
@@ -308,6 +326,7 @@ export function NineBoxPage() {
                 </div>
                 <button
                   onClick={() => setSelectedBox(null)}
+                  aria-label="Close box details"
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                 >
                   <X className="h-5 w-5" />
@@ -372,19 +391,24 @@ export function NineBoxPage() {
               </p>
               <form onSubmit={handleSubmit} className="mt-4 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Employee</label>
+                  <label htmlFor="potential-employee" className="block text-sm font-medium text-gray-700">Employee</label>
                   <select
+                    id="potential-employee"
+                    disabled={usersQuery.isLoading || usersQuery.isError}
                     value={formEmployeeId}
                     onChange={(e) => setFormEmployeeId(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   >
-                    <option value="">Select employee...</option>
+                    <option value="">{usersQuery.isLoading ? "Loading employees…" : "Select employee…"}</option>
                     {orgUsers.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.full_name}
                       </option>
                     ))}
                   </select>
+                  {usersQuery.isError && (
+                    <QueryError message="Unable to load employees." onRetry={() => void usersQuery.refetch()} />
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
@@ -395,6 +419,8 @@ export function NineBoxPage() {
                       <button
                         key={r}
                         type="button"
+                        aria-label={`Potential rating ${r}`}
+                        aria-pressed={formRating === r}
                         onClick={() => setFormRating(r)}
                         className={`flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold transition-colors ${
                           formRating === r
@@ -408,8 +434,9 @@ export function NineBoxPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Notes (optional)</label>
+                  <label htmlFor="potential-notes" className="block text-sm font-medium text-gray-700">Notes (optional)</label>
                   <textarea
+                    id="potential-notes"
                     value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
                     rows={3}
@@ -420,7 +447,7 @@ export function NineBoxPage() {
                 </div>
                 <button
                   type="submit"
-                  disabled={saveMutation.isPending}
+                  disabled={saveMutation.isPending || usersQuery.isLoading || usersQuery.isError}
                   className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {saveMutation.isPending ? (
@@ -437,7 +464,11 @@ export function NineBoxPage() {
               <h3 className="text-lg font-semibold text-gray-900">
                 Assessments ({assessments.length})
               </h3>
-              {assessments.length === 0 ? (
+              {assessmentsQuery.isLoading ? (
+                <p className="mt-4 text-sm text-gray-500" role="status">Loading potential assessments…</p>
+              ) : assessmentsQuery.isError ? (
+                <QueryError message="Unable to load potential assessments." onRetry={() => void assessmentsQuery.refetch()} />
+              ) : assessments.length === 0 ? (
                 <p className="mt-4 text-sm text-gray-500">No potential assessments yet for this cycle.</p>
               ) : (
                 <ul className="mt-4 divide-y divide-gray-100">
@@ -487,6 +518,17 @@ export function NineBoxPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function QueryError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+      <p>{message}</p>
+      <button type="button" onClick={onRetry} className="mt-2 rounded px-3 py-2 font-semibold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+        Retry
+      </button>
     </div>
   );
 }
