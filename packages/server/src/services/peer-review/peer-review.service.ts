@@ -476,6 +476,31 @@ export async function listNominations(
   });
 }
 
+export async function deleteNomination(orgId: number, nominationId: string, actor: ActorContext): Promise<void> {
+  const db = getDB();
+  assertActorOrganization(orgId, actor);
+  if (!isAdmin(actor)) throw new ForbiddenError("Only HR or an administrator may delete peer nominations");
+  const pointer = await db.findById<PeerNomination>("peer_review_nominations", nominationId);
+  if (!pointer) throw new NotFoundError("Peer nomination", nominationId);
+  await db.transaction(async (trx) => {
+    await lockCycle(trx, orgId, pointer.cycle_id);
+    const nomination = await trx.findById<PeerNomination>("peer_review_nominations", nominationId);
+    if (!nomination || nomination.cycle_id !== pointer.cycle_id) throw new NotFoundError("Peer nomination", nominationId);
+    await loadCycle(orgId, nomination.cycle_id, trx);
+    const review = await trx.findOne<Review>("reviews", {
+      organization_id: orgId, cycle_id: nomination.cycle_id,
+      employee_id: nomination.employee_id, reviewer_id: nomination.nominee_id, type: "peer",
+    });
+    if (review) {
+      await trx.deleteMany("review_competency_ratings", { review_id: review.id });
+      await trx.delete("reviews", review.id);
+    }
+    await trx.deleteMany("peer_review_responses", { nomination_id: nominationId, organization_id: orgId });
+    await trx.delete("peer_review_nominations", nominationId);
+  });
+  logger.info(`Peer nomination deleted: ${nominationId} by user ${actor.userId}`);
+}
+
 export async function approveNomination(
   orgId: number,
   nominationId: string,

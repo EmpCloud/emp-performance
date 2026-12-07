@@ -8,6 +8,7 @@ import { Pagination } from "@/components/Pagination";
 import { EmptyState } from "@/components/EmptyState";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
+import { DeleteRecordButton } from "@/components/DeleteRecordButton";
 
 interface ReviewCycle {
   id: string;
@@ -207,6 +208,7 @@ export function PeerReviewQueuePage() {
                       </StatusBadge>
                     </td>
                     <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end items-center gap-2">
                       {pending ? (
                         <div className="flex justify-end gap-2">
                           <button
@@ -229,6 +231,8 @@ export function PeerReviewQueuePage() {
                       ) : (
                         <span className="text-xs text-gray-400">—</span>
                       )}
+                      <DeleteRecordButton url={`/peer-reviews/${n.id}`} queryKey="peer-nominations" name={`nomination for employee #${n.employee_id}`} message="Delete this nomination? Any associated peer review, response and ratings will also be deleted." />
+                      </div>
                     </td>
                   </tr>
                 );

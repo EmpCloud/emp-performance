@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   Loader2,
   Plus,
@@ -9,8 +10,11 @@ import {
   ChevronRight,
   Search,
   X,
+  Trash2,
 } from "lucide-react";
-import { apiGet, apiPost } from "@/api/client";
+import { apiGet, apiPost, apiDelete } from "@/api/client";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { useAuthStore } from "@/lib/auth-store";
 import type { PaginatedResponse } from "@emp-performance/shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Pagination } from "@/components/Pagination";
@@ -43,6 +47,8 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function SuccessionPage() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
+  const role = useAuthStore((state) => state.user?.role);
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [page, setPage] = useState(1);
@@ -56,7 +62,7 @@ export function SuccessionPage() {
     current_holder_id: "",
   });
 
-  const { data: plansData, isLoading } = useQuery({
+  const { data: plansData, isLoading, isError: plansError, refetch } = useQuery({
     queryKey: ["succession-plans", page, search, criticality, status],
     queryFn: () =>
       apiGet<PaginatedResponse<SuccessionPlan>>("/succession-plans", {
@@ -71,6 +77,12 @@ export function SuccessionPage() {
   const plans = plansData?.data?.data || [];
   const pagination = plansData?.data;
 
+  const { data: usersData, isError: usersError } = useQuery({
+    queryKey: ["users", "list"],
+    queryFn: () => apiGet<{ id: number; full_name: string; email: string }[]>("/users"),
+    enabled: showCreate,
+  });
+
   const createMutation = useMutation({
     mutationFn: (body: any) => apiPost("/succession-plans", body),
     onSuccess: () => {
@@ -78,14 +90,25 @@ export function SuccessionPage() {
       setShowCreate(false);
       setPage(1);
       setForm({ position_title: "", department: "", criticality: "medium", current_holder_id: "" });
+      toast.success("Succession plan created");
     },
+    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to create succession plan"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDelete(`/succession-plans/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["succession-plans"] });
+      toast.success("Plan deleted");
+    },
+    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to delete plan"),
   });
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     createMutation.mutate({
-      position_title: form.position_title,
-      department: form.department || undefined,
+      position_title: form.position_title.trim(),
+      department: form.department.trim() || undefined,
       criticality: form.criticality,
       current_holder_id: form.current_holder_id ? Number(form.current_holder_id) : undefined,
     });
@@ -201,27 +224,19 @@ export function SuccessionPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {t("succession.currentHolderId")}
+                  Current holder
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  step={1}
+                <select
                   value={form.current_holder_id}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === "" || /^\d+$/.test(v)) {
-                      setForm({ ...form, current_holder_id: v });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "-" || e.key === "e" || e.key === "+") {
-                      e.preventDefault();
-                    }
-                  }}
+                  onChange={(e) => setForm({ ...form, current_holder_id: e.target.value })}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                  placeholder={t("succession.holderPlaceholder")}
-                />
+                >
+                  <option value="">Select an employee (optional)</option>
+                  {(usersData?.data ?? []).map((user) => (
+                    <option key={user.id} value={user.id}>{user.full_name} ({user.email})</option>
+                  ))}
+                </select>
+                {usersError && <p className="mt-1 text-sm text-red-600">Could not load employees. Close and reopen this form to retry.</p>}
               </div>
 
               <div>
@@ -250,7 +265,7 @@ export function SuccessionPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={createMutation.isPending}
+                  disabled={createMutation.isPending || !form.position_title.trim()}
                   className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -267,6 +282,10 @@ export function SuccessionPage() {
         <div className="mt-12 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
+      ) : plansError ? (
+        <div className="mt-12 text-center text-sm text-red-600">
+          Could not load succession plans. <button type="button" className="underline" onClick={() => refetch()}>Try again</button>
+        </div>
       ) : plans.length === 0 ? (
         <div className="mt-12 flex flex-col items-center justify-center text-gray-400">
           <Shield className="h-16 w-16 mb-4" />
@@ -276,10 +295,10 @@ export function SuccessionPage() {
       ) : (
         <div className="mt-6 space-y-3">
           {plans.map((plan) => (
+            <div key={plan.id} className="flex items-center rounded-xl border border-gray-200 bg-white shadow-sm hover:border-brand-200 hover:shadow-md transition-all">
             <Link
-              key={plan.id}
               to={`/succession/${plan.id}`}
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-brand-200 hover:shadow-md transition-all"
+              className="flex min-w-0 flex-1 items-center justify-between p-5"
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-3">
@@ -303,6 +322,16 @@ export function SuccessionPage() {
               </div>
               <ChevronRight className="h-5 w-5 text-gray-400" />
             </Link>
+            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && (
+              <button type="button" className="mr-4 rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                aria-label={`Delete ${plan.position_title}`} disabled={deleteMutation.isPending}
+                onClick={async () => {
+                  if (await confirm({ title: "Delete succession plan?", message: `Delete ${plan.position_title} and all its candidates?`, confirmLabel: "Delete", variant: "danger" })) deleteMutation.mutate(plan.id);
+                }}>
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+            </div>
           ))}
         </div>
       )}

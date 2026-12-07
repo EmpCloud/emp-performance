@@ -215,6 +215,14 @@ router.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
+router.delete("/:id", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    await letterService.deleteLetter(req.user!.empcloudOrgId, id);
+    return sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
 // (GET /letters/:id/download is registered above the admin gate — see there —
 // so recipients can download their own letter.)
 

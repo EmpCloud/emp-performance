@@ -9,6 +9,7 @@ const mockDB = {
   createMany: vi.fn(),
   update: vi.fn(),
   deleteMany: vi.fn(),
+  delete: vi.fn(),
   raw: vi.fn(),
   transaction: vi.fn(),
 };
@@ -29,6 +30,7 @@ vi.mock("../../utils/logger", () => ({
 import {
   approveNomination,
   declineNomination,
+  deleteNomination,
   getResponse,
   listNominations,
   listResponses,
@@ -122,6 +124,29 @@ describe("peer-review.service integrity and privacy", () => {
     mockDB.transaction.mockImplementation(async (fn: (trx: typeof mockDB) => Promise<unknown>) =>
       fn(mockDB),
     );
+  });
+
+  it("deletes a tenant nomination and its linked review and response in a transaction", async () => {
+    mockDB.findById.mockResolvedValue(nomination());
+    mockDB.findOne.mockImplementation(async (table: string) => {
+      if (table === "review_cycles") return cycle();
+      if (table === "reviews") return { id: "review-1" };
+      return null;
+    });
+    await deleteNomination(ORG_ID, "nomination-1", actor(1, "hr_admin"));
+    expect(mockDB.raw).toHaveBeenCalledWith(expect.stringContaining("FOR UPDATE"), ["cycle-1", ORG_ID]);
+    expect(mockDB.deleteMany).toHaveBeenCalledWith("review_competency_ratings", { review_id: "review-1" });
+    expect(mockDB.deleteMany).toHaveBeenCalledWith("peer_review_responses", { nomination_id: "nomination-1", organization_id: ORG_ID });
+    expect(mockDB.delete).toHaveBeenCalledWith("reviews", "review-1");
+    expect(mockDB.delete).toHaveBeenCalledWith("peer_review_nominations", "nomination-1");
+  });
+
+  it("does not delete another organization's nomination or allow employees to delete", async () => {
+    mockDB.findById.mockResolvedValue(nomination());
+    mockDB.findOne.mockResolvedValue(null);
+    await expect(deleteNomination(ORG_ID, "nomination-1", actor(1, "hr_admin"))).rejects.toMatchObject({ statusCode: 404 });
+    await expect(deleteNomination(ORG_ID, "nomination-1", actor(EMPLOYEE_ID))).rejects.toMatchObject({ statusCode: 403 });
+    expect(mockDB.delete).not.toHaveBeenCalled();
   });
 
   it("limits a non-admin nomination to the actor as subject", async () => {
