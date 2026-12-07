@@ -67,6 +67,13 @@ router.get("/nominations", async (req: Request, res: Response, next: NextFunctio
   }
 });
 
+router.delete("/:id", authorize("hr_admin", "hr_manager", "org_admin"), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await peerReviewService.deleteNomination(req.user!.empcloudOrgId, req.params.id as string, req.actor!);
+    sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
 // PUT /peer-reviews/:id/approve
 router.put(
   "/:id/approve",

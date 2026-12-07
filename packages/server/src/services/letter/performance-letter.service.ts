@@ -645,6 +645,12 @@ export async function listLetters(
   return { data, total, page, perPage, totalPages: Math.ceil(total / perPage) || 0 };
 }
 
+export async function deleteLetter(orgId: number, id: string): Promise<void> {
+  const db = getDB();
+  await getLetter(orgId, id);
+  await db.delete("generated_performance_letters", id);
+}
+
 export async function getLetter(orgId: number, id: string): Promise<GeneratedPerformanceLetter> {
   const db = getDB();
 

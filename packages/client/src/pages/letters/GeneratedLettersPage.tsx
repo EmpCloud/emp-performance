@@ -21,6 +21,7 @@ import {
   Ban,
 } from "lucide-react";
 import { apiGet, apiPost, api } from "@/api/client";
+import { DeleteRecordButton } from "@/components/DeleteRecordButton";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -519,6 +520,7 @@ export function GeneratedLettersPage() {
               </div>
 
               <div className="flex items-center gap-1 ml-4">
+                <DeleteRecordButton url={`/letters/${letter.id}`} queryKey="generated-letters" name={`letter for employee #${letter.employee_id}`} message="Delete this letter? The employee will no longer be able to access it in Performance. A copy already sent by email cannot be recalled." />
                 <button
                   onClick={() => setViewingLetter(letter)}
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"

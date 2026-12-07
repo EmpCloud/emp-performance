@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Pagination } from "@/components/Pagination";
 import { EmptyState } from "@/components/EmptyState";
 import type { PaginatedResponse } from "@emp-performance/shared";
+import { DeleteRecordButton } from "@/components/DeleteRecordButton";
+import { useAuthStore } from "@/lib/auth-store";
 
 interface CareerPath {
   id: string;
@@ -25,6 +27,7 @@ const SORT_OPTIONS: { value: string; label: string }[] = [
 ];
 
 export function CareerPathListPage() {
+  const role = useAuthStore((state) => state.user?.role);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [active, setActive] = useState("");
@@ -140,10 +143,10 @@ export function CareerPathListPage() {
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {paths.map((path) => (
+            <div key={path.id} className="relative">
             <Link
-              key={path.id}
               to={`/career-paths/${path.id}`}
-              className="group rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+              className="group block h-full rounded-xl border border-gray-200 bg-white p-5 pr-12 shadow-sm transition-shadow hover:shadow-md"
             >
               <div className="flex items-start justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50">
@@ -172,6 +175,8 @@ export function CareerPathListPage() {
                 </StatusBadge>
               </div>
             </Link>
+            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && <div className="absolute right-2 top-2"><DeleteRecordButton url={`/career-paths/${path.id}`} queryKey="career-paths" name={path.name} message="Delete this career path and its levels?" /></div>}
+            </div>
           ))}
         </div>
       )}

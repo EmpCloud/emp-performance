@@ -15,6 +15,8 @@ import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Pagination } from "@/components/Pagination";
 import { EmptyState } from "@/components/EmptyState";
+import { DeleteRecordButton } from "@/components/DeleteRecordButton";
+import { useAuthStore } from "@/lib/auth-store";
 
 interface Meeting {
   id: string;
@@ -155,13 +157,15 @@ export function MeetingListPage() {
 }
 
 function MeetingCard({ meeting }: { meeting: Meeting }) {
+  const user = useAuthStore((state) => state.user);
   const isCompleted = meeting.status === "completed";
   const isCancelled = meeting.status === "cancelled";
 
   return (
+    <div className="relative">
     <Link
       to={`/one-on-ones/${meeting.id}`}
-      className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md"
+      className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 pr-14 shadow-sm transition-shadow hover:shadow-md"
     >
       <div
         className={`flex h-10 w-10 items-center justify-center rounded-lg ${
@@ -205,5 +209,7 @@ function MeetingCard({ meeting }: { meeting: Meeting }) {
         {meeting.status}
       </StatusBadge>
     </Link>
+    {user && (meeting.manager_id === user.empcloudUserId || ["super_admin", "org_admin", "hr_admin", "hr_manager"].includes(user.role)) && <div className="absolute right-2 top-1/2 -translate-y-1/2"><DeleteRecordButton url={`/meetings/${meeting.id}`} queryKey="meetings" name={meeting.title} message="Delete this meeting and its associated agenda, notes, and action items?" /></div>}
+    </div>
   );
 }

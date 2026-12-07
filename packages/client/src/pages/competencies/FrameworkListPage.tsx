@@ -8,8 +8,11 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Pagination } from "@/components/Pagination";
 import type { CompetencyFramework, PaginatedResponse } from "@emp-performance/shared";
 import { formatDate } from "@/lib/utils";
+import { DeleteRecordButton } from "@/components/DeleteRecordButton";
+import { useAuthStore } from "@/lib/auth-store";
 
 export function FrameworkListPage() {
+  const role = useAuthStore((state) => state.user?.role);
   const { t } = useTranslation();
   const sortOptions = [
     { value: "created_at:desc", label: t("competencyFrameworks.newestFirst") },
@@ -127,10 +130,10 @@ export function FrameworkListPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {frameworks.map((fw) => (
+            <div key={fw.id} className="relative">
             <Link
-              key={fw.id}
               to={`/competencies/${fw.id}`}
-              className="group rounded-lg border border-gray-200 bg-white p-5 hover:border-brand-200 hover:shadow-sm transition-all"
+              className="group block h-full rounded-lg border border-gray-200 bg-white p-5 pr-12 hover:border-brand-200 hover:shadow-sm transition-all"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -166,6 +169,8 @@ export function FrameworkListPage() {
                 </StatusBadge>
               </div>
             </Link>
+            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && <div className="absolute right-2 top-2"><DeleteRecordButton url={`/competencies/${fw.id}`} queryKey="frameworks" name={fw.name} message="Delete this framework? Its competencies will be hidden and historical review ratings preserved." /></div>}
+            </div>
           ))}
         </div>
       )}
