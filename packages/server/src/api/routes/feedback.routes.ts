@@ -94,7 +94,7 @@ router.get("/wall", async (req: Request, res: Response, next: NextFunction) => {
       page: pagination.page,
       limit: pagination.perPage,
       search: pagination.search,
-    });
+    }, req.user!.empcloudUserId, req.user!.role);
     sendPaginated(res, result.data, result.total, result.page, result.limit);
   } catch (err) {
     next(err);

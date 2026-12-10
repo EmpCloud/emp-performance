@@ -34,6 +34,7 @@ import {
   listGiven,
   getPublicWall,
   deleteFeedback,
+  updateFeedback,
 } from "./feedback.service";
 
 // ---------------------------------------------------------------------------
@@ -291,5 +292,34 @@ describe("feedback.service", () => {
       );
       expect(result.data).toHaveLength(1);
     });
+  });
+});
+
+
+describe("wall management permissions", () => {
+  beforeEach(() => { vi.clearAllMocks(); findUserById.mockResolvedValue(null); });
+  it("allows an anonymous author to manage without exposing identity", async () => {
+    mockDB.findMany.mockResolvedValue({data:[makeFeedback({is_anonymous:true,visibility:"public"})],total:1,page:1,limit:20});
+    const result = await getPublicWall(ORG_ID, undefined, FROM_USER, "employee");
+    expect(result.data[0]).toMatchObject({can_manage:true,from_user_id:null,from_user_name:null});
+    const other = await getPublicWall(ORG_ID, undefined, TO_USER, "employee");
+    expect(other.data[0]).toMatchObject({can_manage:false,from_user_id:null});
+  });
+  it("allows admins to manage wall posts", async () => {
+    mockDB.findMany.mockResolvedValue({data:[makeFeedback()],total:1,page:1,limit:20});
+    const result = await getPublicWall(ORG_ID, undefined, 555, ADMIN_ROLE);
+    expect(result.data[0].can_manage).toBe(true);
+  });
+  it("rejects edits by a different employee", async () => {
+    mockDB.findOne.mockResolvedValue(makeFeedback());
+    await expect(updateFeedback(ORG_ID,"fb-1",TO_USER,"employee",{message:"Changed"})).rejects.toThrow("only edit feedback you authored");
+    expect(mockDB.update).not.toHaveBeenCalled();
+  });
+  it("saves author edits without revealing anonymous identity", async () => {
+    mockDB.findOne.mockResolvedValue(makeFeedback({is_anonymous:true}));
+    mockDB.update.mockResolvedValue(makeFeedback({is_anonymous:true,message:"Updated"}));
+    const result = await updateFeedback(ORG_ID,"fb-1",FROM_USER,"employee",{message:"Updated"});
+    expect(mockDB.update).toHaveBeenCalledWith("continuous_feedback","fb-1",{message:"Updated"});
+    expect(result.from_user_id).toBeNull();
   });
 });
