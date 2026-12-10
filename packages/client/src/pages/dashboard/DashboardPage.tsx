@@ -693,7 +693,7 @@ export function DashboardPage() {
             </div>
             <div className="flex items-center gap-2">
               <label htmlFor="dashboard-activity-range" className="sr-only">
-                {t("dashboard.recentActivity")}
+                {t("dashboard.activityDateRange")}
               </label>
               <select
                 id="dashboard-activity-range"
