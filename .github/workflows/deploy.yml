@@ -63,7 +63,7 @@ jobs:
           test -n "${DEPLOY_HOST_FINGERPRINT}" || { echo "DEPLOY_HOST_FINGERPRINT is not configured" >&2; exit 1; }
 
       - name: Install, migrate, reload, and verify
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         env:
           DEPLOY_SHA: ${{ env.DEPLOY_SHA }}
           DEPLOY_RUN_ID: ${{ env.DEPLOY_RUN_ID }}
