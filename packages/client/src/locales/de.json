@@ -321,6 +321,17 @@
     "empty": { "received": "Noch kein Feedback erhalten", "given": "Noch kein Feedback gegeben", "receivedSearch": "Kein erhaltenes Feedback entspricht Ihrer Suche", "givenSearch": "Kein gegebenes Feedback entspricht Ihrer Suche", "receivedDescription": "Feedback von Kollegen wird hier angezeigt.", "givenDescription": "Von Ihnen gegebenes Feedback wird hier angezeigt." }
   },
   "myGoals": {
+    "totalGoals": "Alle Ziele",
+    "search": "Ziele suchen\u2026",
+    "searchAction": "Suchen",
+    "resultCount": "Ziele: {{count}}",
+    "noMatches": "Keine passenden Ziele",
+    "adjustFilters": "Versuchen Sie einen anderen Suchbegriff oder Status.",
+    "clearFilters": "Filter zur\u00fccksetzen",
+    "checkInError": "Ihr Check-in konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "toggleResults": "Schl\u00fcsselergebnisse f\u00fcr {{title}} anzeigen",
+    "overdue": "\u00dcberf\u00e4llig",
+    "viewGoal": "Ziel ansehen",
     "title": "Meine Ziele", "subtitle": "Verfolgen Sie Ihre persönlichen Ziele und Teamziele.", "createGoal": "Ziel erstellen", "dueDate": "Fällig am {{date}}",
     "checkIn": "Fortschritt melden", "newValue": "Neuer Wert", "ofTarget": "von {{target}}", "notesOptional": "Notizen (optional)", "saving": "Wird gespeichert...",
     "noKeyResults": "Keine Schlüsselergebnisse definiert.", "addKeyResults": "Schlüsselergebnisse hinzufügen", "loading": "Ihre Ziele werden geladen...", "loadError": "Ziele konnten nicht geladen werden.",

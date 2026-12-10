@@ -321,6 +321,17 @@
     "empty": { "received": "受信したフィードバックはまだありません", "given": "送信したフィードバックはまだありません", "receivedSearch": "検索に一致する受信フィードバックはありません", "givenSearch": "検索に一致する送信フィードバックはありません", "receivedDescription": "同僚からのフィードバックがここに表示されます。", "givenDescription": "送ったフィードバックがここに表示されます。" }
   },
   "myGoals": {
+    "totalGoals": "\u76ee\u6a19\u306e\u5408\u8a08",
+    "search": "\u76ee\u6a19\u3092\u691c\u7d22\u2026",
+    "searchAction": "\u691c\u7d22",
+    "resultCount": "\u76ee\u6a19\u6570: {{count}}",
+    "noMatches": "\u4e00\u81f4\u3059\u308b\u76ee\u6a19\u306f\u3042\u308a\u307e\u305b\u3093",
+    "adjustFilters": "\u5225\u306e\u691c\u7d22\u8a9e\u3084\u30b9\u30c6\u30fc\u30bf\u30b9\u3092\u8a66\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    "clearFilters": "\u30d5\u30a3\u30eb\u30bf\u30fc\u3092\u89e3\u9664",
+    "checkInError": "\u30c1\u30a7\u30c3\u30af\u30a4\u30f3\u3092\u4fdd\u5b58\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    "toggleResults": "{{title}} \u306e\u4e3b\u8981\u306a\u6210\u679c\u3092\u8868\u793a",
+    "overdue": "\u671f\u9650\u8d85\u904e",
+    "viewGoal": "\u76ee\u6a19\u3092\u8868\u793a",
     "title": "自分の目標", "subtitle": "個人およびチームの目標を追跡します。", "createGoal": "目標を作成", "dueDate": "期限：{{date}}",
     "checkIn": "進捗を更新", "newValue": "新しい値", "ofTarget": "目標 {{target}}", "notesOptional": "メモ（任意）", "saving": "保存中...",
     "noKeyResults": "主要な成果が定義されていません。", "addKeyResults": "主要な成果を追加", "loading": "目標を読み込んでいます...", "loadError": "目標を読み込めませんでした。",

@@ -321,6 +321,17 @@
     "empty": { "received": "Nenhum feedback recebido ainda", "given": "Nenhum feedback enviado ainda", "receivedSearch": "Nenhum feedback recebido corresponde à sua pesquisa", "givenSearch": "Nenhum feedback enviado corresponde à sua pesquisa", "receivedDescription": "O feedback dos colegas aparecerá aqui.", "givenDescription": "O feedback que você enviar aparecerá aqui." }
   },
   "myGoals": {
+    "totalGoals": "Total de metas",
+    "search": "Buscar metas\u2026",
+    "searchAction": "Buscar",
+    "resultCount": "Metas: {{count}}",
+    "noMatches": "Nenhuma meta correspondente",
+    "adjustFilters": "Tente outra busca ou outro status.",
+    "clearFilters": "Limpar filtros",
+    "checkInError": "N\u00e3o foi poss\u00edvel salvar seu registro. Tente novamente.",
+    "toggleResults": "Mostrar resultados-chave de {{title}}",
+    "overdue": "Atrasada",
+    "viewGoal": "Ver meta",
     "title": "Meus objetivos", "subtitle": "Acompanhe seus objetivos pessoais e da equipe.", "createGoal": "Criar objetivo", "dueDate": "Prazo: {{date}}",
     "checkIn": "Registrar progresso", "newValue": "Novo valor", "ofTarget": "de {{target}}", "notesOptional": "Observações (opcional)", "saving": "Salvando...",
     "noKeyResults": "Nenhum resultado-chave definido.", "addKeyResults": "Adicionar resultados-chave", "loading": "Carregando seus objetivos...", "loadError": "Não foi possível carregar os objetivos.",

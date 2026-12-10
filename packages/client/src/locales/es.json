@@ -321,6 +321,17 @@
     "empty": { "received": "Aún no has recibido comentarios", "given": "Aún no has enviado comentarios", "receivedSearch": "Ningún comentario recibido coincide con tu búsqueda", "givenSearch": "Ningún comentario enviado coincide con tu búsqueda", "receivedDescription": "Los comentarios de tus colegas aparecerán aquí.", "givenDescription": "Los comentarios que envíes aparecerán aquí." }
   },
   "myGoals": {
+    "totalGoals": "Total de objetivos",
+    "search": "Buscar objetivos\u2026",
+    "searchAction": "Buscar",
+    "resultCount": "Objetivos: {{count}}",
+    "noMatches": "No hay objetivos coincidentes",
+    "adjustFilters": "Prueba otra b\u00fasqueda u otro estado.",
+    "clearFilters": "Borrar filtros",
+    "checkInError": "No se pudo guardar tu registro. Int\u00e9ntalo de nuevo.",
+    "toggleResults": "Mostrar resultados clave de {{title}}",
+    "overdue": "Vencido",
+    "viewGoal": "Ver objetivo",
     "title": "Mis objetivos", "subtitle": "Haz seguimiento de tus objetivos personales y de equipo.", "createGoal": "Crear objetivo", "dueDate": "Vence el {{date}}",
     "checkIn": "Registrar avance", "newValue": "Nuevo valor", "ofTarget": "de {{target}}", "notesOptional": "Notas (opcional)", "saving": "Guardando...",
     "noKeyResults": "No hay resultados clave definidos.", "addKeyResults": "Agregar resultados clave", "loading": "Cargando tus objetivos...", "loadError": "No se pudieron cargar los objetivos.",

@@ -1,0 +1,82 @@
+import { test, expect } from "@playwright/test";
+test.use({ baseURL: "http://localhost:5177", viewport: { width: 1920, height: 1080 } });
+test.beforeEach(async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email address", { exact: true }).fill(process.env.TEST_USER_EMAIL || "ananya@technova.in");
+  await page.locator('input[type="password"]').fill(process.env.TEST_USER_PASSWORD || "Welcome@123");
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL("**/dashboard");
+});
+test("live goals fit desktop, dark and mobile and retain navigation", async ({ page }) => {
+  await page.goto("/my/goals");
+  await expect(page.locator(".personal-goal-row").first()).toBeVisible();
+  await expect(page.locator(".goals-summary-card strong").first()).not.toHaveText("—");
+  await expect(page.locator(".goal-title-line a").first()).toHaveAttribute("href", /\/my\/goals\/[^/]+$/);
+  await expect(page.locator(".goals-create")).toHaveAttribute("href", "/goals/new");
+  await expect(page.locator(".goals-workspace")).not.toContainText("myGoals.");
+  await expect(page.locator(".goal-progress-track").first()).toHaveAttribute("aria-valuenow", /\d/);
+  await page.screenshot({ path: "test-results/my-goals-desktop.png", fullPage: true });
+  await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+  await expect(page.locator(".goals-panel")).toHaveCSS("background-color", "rgb(17, 30, 27)");
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: "test-results/my-goals-dark.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.locator(".goal-expand").first().focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".goal-expand").first()).toHaveCSS("outline-style", "solid");
+  await page.screenshot({ path: "test-results/my-goals-mobile.png", fullPage: true });
+});
+const goal = { id: "goal-1", title: "Improve customer onboarding", employee_id: 12, status: "in_progress", progress: 28, due_date: "2020-06-30", created_at: "2020-01-01" };
+test("filters and totals cover all pages, search persists and key results load on expansion", async ({ page }) => {
+  await page.route("**/api/v1/goals?*", async route => {
+    const p = new URL(route.request().url()).searchParams;
+    const current = Number(p.get("page") || 1);
+    const total = p.get("search") === "missing" ? 0 : p.get("status") === "completed" ? 3 : 21;
+    await route.fulfill({ json: { success: true, data: { data: total ? [{ ...goal, status: p.get("status") || "in_progress" }] : [], total, totalPages: Math.ceil(total / Number(p.get("perPage"))), page: current, perPage: Number(p.get("perPage")) } } });
+  });
+  await page.route("**/api/v1/goals/goal-1", route => route.fulfill({ json: { success: true, data: { ...goal, key_results: [{ id: "kr1", title: "Reduce setup time", target_value: 10, current_value: 2, unit: "minutes" }] } } }));
+  let submitted: any;
+  await page.route("**/api/v1/goals/goal-1/check-in", async route => {
+    submitted = route.request().postDataJSON();
+    await route.fulfill({ json: { success: true, data: {} } });
+  });
+  await page.goto("/my/goals");
+  await expect(page.locator(".goals-summary-card.all strong")).toHaveText("21");
+  await expect(page.locator(".goal-overdue-label")).toBeVisible();
+  await page.locator(".goal-expand").click();
+  await expect(page.locator(".goal-expand")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("Reduce setup time", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Check In", exact: true }).click();
+  await page.getByRole("spinbutton", { name: "New value", exact: true }).fill("5");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => submitted?.current_value).toBe(5);
+  expect(submitted.key_result_id).toBe("kr1");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await page.locator(".goals-summary-card.completed").click();
+  await expect(page).toHaveURL(/status=completed/);
+  await expect(page.locator(".goal-overdue-label")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Search goals", exact: false }).fill("missing");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator(".goals-empty")).toContainText("No matching goals");
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Search goals", exact: false })).toHaveValue("missing");
+  await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await expect(page.locator(".personal-goal-row")).toBeVisible();
+});
+test("failed requests show retry rather than a false empty state", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/v1/goals?*", async route => {
+    if (fail) return route.fulfill({ status: 500, json: { success: false } });
+    await route.fulfill({ json: { success: true, data: { data: [goal], total: 1, totalPages: 1, page: 1, perPage: 10 } } });
+  });
+  await page.goto("/my/goals?status=in_progress");
+  await expect(page.locator(".goals-empty[role=alert]")).toBeVisible();
+  await expect(page.getByText("No goals yet", { exact: true })).toHaveCount(0);
+  fail = false;
+  await page.locator(".goals-empty").getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.locator(".personal-goal-row")).toBeVisible();
+  await expect(page.locator(".goals-filter select")).toHaveValue("in_progress");
+});

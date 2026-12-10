@@ -321,6 +321,17 @@
     "empty": { "received": "Aucun retour reçu pour le moment", "given": "Aucun retour donné pour le moment", "receivedSearch": "Aucun retour reçu ne correspond à votre recherche", "givenSearch": "Aucun retour donné ne correspond à votre recherche", "receivedDescription": "Les retours de vos collègues apparaîtront ici.", "givenDescription": "Les retours que vous donnez apparaîtront ici." }
   },
   "myGoals": {
+    "totalGoals": "Total des objectifs",
+    "search": "Rechercher des objectifs\u2026",
+    "searchAction": "Rechercher",
+    "resultCount": "Objectifs : {{count}}",
+    "noMatches": "Aucun objectif correspondant",
+    "adjustFilters": "Essayez une autre recherche ou un autre statut.",
+    "clearFilters": "Effacer les filtres",
+    "checkInError": "Impossible d\u2019enregistrer votre suivi. R\u00e9essayez.",
+    "toggleResults": "Afficher les r\u00e9sultats cl\u00e9s de {{title}}",
+    "overdue": "En retard",
+    "viewGoal": "Voir l\u2019objectif",
     "title": "Mes objectifs", "subtitle": "Suivez vos objectifs personnels et ceux de votre équipe.", "createGoal": "Créer un objectif", "dueDate": "Échéance : {{date}}",
     "checkIn": "Mettre à jour", "newValue": "Nouvelle valeur", "ofTarget": "sur {{target}}", "notesOptional": "Notes (facultatif)", "saving": "Enregistrement...",
     "noKeyResults": "Aucun résultat clé défini.", "addKeyResults": "Ajouter des résultats clés", "loading": "Chargement de vos objectifs...", "loadError": "Impossible de charger les objectifs.",

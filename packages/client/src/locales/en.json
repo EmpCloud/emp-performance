@@ -317,6 +317,17 @@
     "empty": { "received": "No feedback received yet", "given": "No feedback given yet", "receivedSearch": "No received feedback matches your search", "givenSearch": "No given feedback matches your search", "receivedDescription": "Feedback from colleagues will appear here.", "givenDescription": "Feedback you give will appear here." }
   },
   "myGoals": {
+    "totalGoals": "Total goals",
+    "search": "Search goals\u2026",
+    "searchAction": "Search",
+    "resultCount": "Goals: {{count}}",
+    "noMatches": "No matching goals",
+    "adjustFilters": "Try another search or status to find your goals.",
+    "clearFilters": "Clear filters",
+    "checkInError": "Unable to save your check-in. Please try again.",
+    "toggleResults": "Show key results for {{title}}",
+    "overdue": "Overdue",
+    "viewGoal": "View goal",
     "title": "My Goals", "subtitle": "Track your personal and team goals.", "createGoal": "Create Goal", "dueDate": "Due {{date}}",
     "checkIn": "Check In", "newValue": "New value", "ofTarget": "of {{target}}", "notesOptional": "Notes (optional)", "saving": "Saving...",
     "noKeyResults": "No key results defined.", "addKeyResults": "Add key results", "loading": "Loading your goals...", "loadError": "Failed to load goals.",

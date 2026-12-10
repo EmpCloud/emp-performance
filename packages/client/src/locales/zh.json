@@ -321,6 +321,17 @@
     "empty": { "received": "尚未收到反馈", "given": "尚未提供反馈", "receivedSearch": "没有收到的反馈与搜索匹配", "givenSearch": "没有提供的反馈与搜索匹配", "receivedDescription": "同事的反馈将显示在这里。", "givenDescription": "您提供的反馈将显示在这里。" }
   },
   "myGoals": {
+    "totalGoals": "\u76ee\u6807\u603b\u6570",
+    "search": "\u641c\u7d22\u76ee\u6807\u2026",
+    "searchAction": "\u641c\u7d22",
+    "resultCount": "\u76ee\u6807\u6570\uff1a{{count}}",
+    "noMatches": "\u6ca1\u6709\u5339\u914d\u7684\u76ee\u6807",
+    "adjustFilters": "\u8bf7\u5c1d\u8bd5\u5176\u4ed6\u641c\u7d22\u8bcd\u6216\u72b6\u6001\u3002",
+    "clearFilters": "\u6e05\u9664\u7b5b\u9009",
+    "checkInError": "\u65e0\u6cd5\u4fdd\u5b58\u8fdb\u5ea6\u66f4\u65b0\uff0c\u8bf7\u91cd\u8bd5\u3002",
+    "toggleResults": "\u663e\u793a {{title}} \u7684\u5173\u952e\u7ed3\u679c",
+    "overdue": "\u5df2\u903e\u671f",
+    "viewGoal": "\u67e5\u770b\u76ee\u6807",
     "title": "我的目标", "subtitle": "跟踪个人和团队目标。", "createGoal": "创建目标", "dueDate": "截止日期：{{date}}",
     "checkIn": "更新进度", "newValue": "新值", "ofTarget": "目标值 {{target}}", "notesOptional": "备注（可选）", "saving": "正在保存...",
     "noKeyResults": "未定义关键结果。", "addKeyResults": "添加关键结果", "loading": "正在加载目标...", "loadError": "无法加载目标。",
