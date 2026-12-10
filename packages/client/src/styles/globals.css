@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "./tailwind-v3-palette.css";
+@config "../../tailwind.config.js";
 
 @layer base {
   body {

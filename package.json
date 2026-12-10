@@ -2,6 +2,7 @@
   "name": "emp-performance",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@9.15.9",
   "description": "Open-source performance management system \u00e2\u20ac\u201d part of the EmpCloud HRMS ecosystem",
   "license": "GPL-3.0",
   "repository": {

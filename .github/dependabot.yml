@@ -13,3 +13,8 @@ updates:
     directory: /docker
     schedule:
       interval: weekly
+
+    # Keep image majors aligned with the supported Node range in package.json.
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
