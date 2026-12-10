@@ -4,7 +4,7 @@
 
 # --- Build stage ---
 FROM node:24-alpine AS builder
-RUN corepack enable && corepack prepare pnpm@9 --activate
+RUN npm install --global pnpm@9.15.9
 WORKDIR /app
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
