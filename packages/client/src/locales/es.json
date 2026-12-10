@@ -297,6 +297,13 @@
     "noData": "No hay datos disponibles"
   },
   "myLetters": {
+    "searchLabel": "Buscar contenido de cartas\u2026",
+    "letterType": "Tipo de carta",
+    "resultCount": "Cartas: {{count}}",
+    "emptyHelp": "Las cartas emitidas para ti aparecer\u00e1n aqu\u00ed. Podr\u00e1s leerlas y descargarlas cuando est\u00e9n disponibles.",
+    "filteredHelp": "Prueba otra b\u00fasqueda o tipo de carta, o borra los filtros.",
+    "viewLetter": "Ver carta",
+    "downloadError": "No se pudo descargar esta carta. Int\u00e9ntalo de nuevo.",
     "title": "Mis cartas", "subtitle": "Consulta las cartas de desempeño que te han emitido.", "searchPlaceholder": "Buscar contenido de cartas...", "allTypes": "Todos los tipos", "loadError": "No se pudieron cargar tus cartas.", "emptyFiltered": "Ninguna carta coincide con tus filtros.", "empty": "Aún no se te ha emitido ninguna carta de desempeño.", "issuedOn": "Emitida el {{date}}", "sent": "Enviada", "download": "Descargar",
     "types": { "appraisal": "Carta de evaluación", "increment": "Carta de incremento", "promotion": "Carta de promoción", "confirmation": "Carta de confirmación", "warning": "Carta de advertencia" }
   },

@@ -297,6 +297,13 @@
     "noData": "Aucune donnée disponible"
   },
   "myLetters": {
+    "searchLabel": "Rechercher dans les lettres\u2026",
+    "letterType": "Type de lettre",
+    "resultCount": "Lettres : {{count}}",
+    "emptyHelp": "Les lettres qui vous sont adress\u00e9es appara\u00eetront ici. Vous pourrez les lire et les t\u00e9l\u00e9charger.",
+    "filteredHelp": "Essayez une autre recherche ou un autre type de lettre, ou effacez les filtres.",
+    "viewLetter": "Voir la lettre",
+    "downloadError": "Impossible de t\u00e9l\u00e9charger cette lettre. R\u00e9essayez.",
     "title": "Mes lettres", "subtitle": "Consultez les lettres de performance qui vous ont été adressées.", "searchPlaceholder": "Rechercher dans les lettres...", "allTypes": "Tous les types", "loadError": "Impossible de charger vos lettres.", "emptyFiltered": "Aucune lettre ne correspond à vos filtres.", "empty": "Aucune lettre de performance ne vous a encore été adressée.", "issuedOn": "Émise le {{date}}", "sent": "Envoyée", "download": "Télécharger",
     "types": { "appraisal": "Lettre d’évaluation", "increment": "Lettre d’augmentation", "promotion": "Lettre de promotion", "confirmation": "Lettre de confirmation", "warning": "Lettre d’avertissement" }
   },

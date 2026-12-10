@@ -1,0 +1,41 @@
+import { test, expect } from "@playwright/test";
+import { mockShell } from "./fixtures";
+test("letter search, type and pagination persist, and preview renders content safely", async ({ page }) => {
+  await mockShell(page);
+  await page.route("**/api/v1/letters/my?*", async route => {
+    const q = new URL(route.request().url()).searchParams;
+    const current = Number(q.get("page") || 1);
+    const empty = q.get("search") === "missing";
+    await route.fulfill({ json: { success: true, data: { data: empty ? [] : [{ id: "l" + current, type: q.get("type") || "appraisal", content: "<img src=x onerror=alert(1)>\nYour appraisal is available.", created_at: "2026-12-01T10:00:00Z", sent_at: null }], total: empty ? 0 : 11, page: current, totalPages: empty ? 0 : 2, perPage: 10 } } });
+  });
+  await page.goto("/my/letters");
+  await page.locator(".letter-preview-toggle").click();
+  await expect(page.locator(".letter-preview-toggle")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".letter-document")).toContainText("<img src=x onerror=alert(1)>");
+  await expect(page.locator(".letter-document img")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator(".letter-preview-toggle")).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("combobox", { name: "Letter type", exact: true }).selectOption("promotion");
+  await expect(page).toHaveURL(/type=promotion/);
+  await expect(page).not.toHaveURL(/page=2/);
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Letter type", exact: true })).toHaveValue("promotion");
+  await page.getByRole("textbox", { name: "Search letter content", exact: false }).fill("missing");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator(".letters-state")).toContainText("No letters match your filters.");
+  await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await expect(page.locator(".personal-letter")).toBeVisible();
+});
+test("letter load errors retry without claiming no letters were issued", async ({ page }) => {
+  await mockShell(page);
+  let fail = true;
+  await page.route("**/api/v1/letters/my?*", route => fail ? route.fulfill({ status: 503, json: { success: false } }) : route.fulfill({ json: { success: true, data: { data: [], total: 0, page: 1, totalPages: 0 } } }));
+  await page.goto("/my/letters?type=appraisal");
+  await expect(page.getByRole("alert")).toContainText("Failed to load your letters.");
+  await expect(page.getByText("No performance letters have been issued to you yet.", { exact: true })).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.locator(".letters-state")).toContainText("No letters match your filters.");
+  await expect(page.getByRole("combobox", { name: "Letter type", exact: true })).toHaveValue("appraisal");
+});
