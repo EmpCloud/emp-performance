@@ -1,0 +1,35 @@
+import { test, expect } from "@playwright/test";
+import { mockShell } from "./fixtures";
+test("radar scope is explicit, full names remain available, and filters retain URL state", async ({ page }) => {
+  await mockShell(page);
+  const competencies = Array.from({ length: 12 }, (_,i) => ({ competency_id: String(i), name: i === 0 ? "A long communication competency with its complete name" : `Skill ${i}`, currentRating: i < 10 ? 0 : 5, requiredRating: 5, gap: i < 10 ? 5 : 0, status: i < 10 ? "gap" : "meets", category: "core" }));
+  await page.route("**/api/v1/analytics/skills-gap/7", route => route.fulfill({ json: { success: true, data: { overallReadiness: 17, competencies } } }));
+  await page.goto("/my/skills");
+  await expect(page.locator(".skills-radar")).toContainText("Showing 8 of 12 competencies");
+  await expect(page.locator(".skills-chart-key li")).toHaveCount(8);
+  await expect(page.locator(".skills-details tbody tr")).toHaveCount(12);
+  await expect(page.locator(".skill-chart-name").first()).toHaveText("A long communication competency with its complete name");
+  await expect(page.locator(".skill-readiness-ring")).toHaveAttribute("aria-valuenow", "17");
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("meets");
+  await expect(page.locator(".skills-details tbody tr")).toHaveCount(2);
+  await expect(page).toHaveURL(/status=meets/);
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("meets");
+  await page.getByRole("textbox", { name: "Search competencies", exact: false }).fill("absent");
+  await expect(page.locator(".skills-no-match")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await expect(page.locator(".skills-details tbody tr")).toHaveCount(12);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
+test("failed skills data can retry and does not display a zero readiness result", async ({ page }) => {
+  await mockShell(page);
+  let fail = true;
+  await page.route("**/api/v1/analytics/skills-gap/7", route => fail ? route.fulfill({ status: 503, json: { success: false } }) : route.fulfill({ json: { success: true, data: { overallReadiness: 0, competencies: [] } } }));
+  await page.goto("/my/skills");
+  await expect(page.getByRole("alert")).toContainText("Failed to load your skills gap data.");
+  await expect(page.locator(".skill-readiness-ring")).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.locator(".skills-state")).toContainText("No competency data available");
+});

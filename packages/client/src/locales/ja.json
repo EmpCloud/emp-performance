@@ -301,6 +301,12 @@
     "types": { "appraisal": "評価レター", "increment": "昇給レター", "promotion": "昇進レター", "confirmation": "確認レター", "warning": "警告レター" }
   },
   "mySkillsGap": {
+    "ratingNote": "\u5229\u7528\u53ef\u80fd\u306a\u8a55\u4fa1\u3068\u8a2d\u5b9a\u3055\u308c\u305f\u8981\u4ef6\u306b\u57fa\u3065\u304d\u307e\u3059\u3002",
+    "needsDevelopment": "\u958b\u767a\u304c\u5fc5\u8981",
+    "onTarget": "\u76ee\u6a19\u3092\u9054\u6210\u307e\u305f\u306f\u8d85\u904e",
+    "radarScope": "\u5dee\u304c\u5927\u304d\u3044\u9806\u306b {{total}} \u4ef6\u4e2d {{count}} \u4ef6\u306e\u30b3\u30f3\u30d4\u30c6\u30f3\u30b7\u30fc\u3092\u8868\u793a\u3057\u3066\u3044\u307e\u3059\u3002",
+    "search": "\u30b3\u30f3\u30d4\u30c6\u30f3\u30b7\u30fc\u3092\u691c\u7d22\u2026",
+    "noMatches": "\u30d5\u30a3\u30eb\u30bf\u30fc\u306b\u4e00\u81f4\u3059\u308b\u30b3\u30f3\u30d4\u30c6\u30f3\u30b7\u30fc\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
     "title": "自分のスキルギャップ", "subtitle": "自分のスキルとキャリアパスの要件を比較します。", "loadError": "スキルギャップのデータを読み込めませんでした。", "emptyTitle": "コンピテンシーデータはまだありません。評価を完了し、キャリアパスが割り当てられていることを確認してください。",
     "yourReadiness": "準備度", "developmentSummary_one": "全{{total}}コンピテンシーのうち{{count}}領域で育成が必要です。", "developmentSummary_other": "全{{total}}コンピテンシーのうち{{count}}領域で育成が必要です。",
     "skillsRadar": "スキルレーダー", "skillsRadarSubtitle": "現在の評価と必要レベル", "yourRating": "自分の評価", "required": "必要レベル", "requiredValue": "必要レベル：{{value}}",

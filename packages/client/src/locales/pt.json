@@ -301,6 +301,12 @@
     "types": { "appraisal": "Carta de avaliação", "increment": "Carta de aumento", "promotion": "Carta de promoção", "confirmation": "Carta de confirmação", "warning": "Carta de advertência" }
   },
   "mySkillsGap": {
+    "ratingNote": "Com base nas avalia\u00e7\u00f5es dispon\u00edveis e nos requisitos configurados.",
+    "needsDevelopment": "Precisa de desenvolvimento",
+    "onTarget": "Atinge ou supera a meta",
+    "radarScope": "Exibindo {{count}} de {{total}} compet\u00eancias, ordenadas pela maior lacuna.",
+    "search": "Buscar compet\u00eancias\u2026",
+    "noMatches": "Nenhuma compet\u00eancia corresponde aos filtros.",
     "title": "Minha lacuna de habilidades", "subtitle": "Veja como suas habilidades se comparam aos requisitos da sua trajetória profissional.", "loadError": "Não foi possível carregar os dados da sua lacuna de habilidades.", "emptyTitle": "Ainda não há dados de competências. Conclua uma avaliação de desempenho e confirme que uma trajetória profissional foi atribuída a você.",
     "yourReadiness": "Sua preparação", "developmentSummary_one": "{{count}} área precisa de desenvolvimento entre {{total}} competências no total.", "developmentSummary_other": "{{count}} áreas precisam de desenvolvimento entre {{total}} competências no total.",
     "skillsRadar": "Radar das suas habilidades", "skillsRadarSubtitle": "Avaliações atuais versus níveis necessários", "yourRating": "Sua avaliação", "required": "Necessário", "requiredValue": "Necessário: {{value}}",
