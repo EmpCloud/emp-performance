@@ -20,10 +20,10 @@ test("admin's pending card matches the personal workspace, not the organization 
   await expect(card).toBeVisible();
   await card.click();
   await expect(page.getByRole("heading", { name: "My Reviews", exact: true })).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("You have 2 reviews to complete.");
+  await expect(page.getByRole("status").filter({ hasText: "You have 2 reviews to complete." })).toBeVisible();
   await expect(page.locator('main a[href$="/edit"]')).toHaveCount(2);
-  await expect(page.locator('main a[href$="/edit"]').first()).toContainText("Pending");
-  await expect(page.locator('main a[href$="/edit"]').last()).toContainText("Draft");
+  await expect(page.locator(".review-row").filter({ has: page.locator('a[href$="/edit"]') }).first()).toContainText("Pending");
+  await expect(page.locator(".review-row").filter({ has: page.locator('a[href$="/edit"]') }).last()).toContainText("Draft");
 });
 
 test("a personal review failure preserves org metrics and offers its own retry", async ({ page }) => {

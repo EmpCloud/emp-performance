@@ -222,7 +222,7 @@ function MetricCard({
 }: MetricCardProps) {
   const Icon = metric.icon;
   const displayValue = error || value === undefined ? "—" : formatNumber(value);
-  const accessibleLabel = label + ": " + (loading ? loadingLabel : displayValue);
+  const accessibleLabel = (loading ? loadingLabel : displayValue) + " " + label;
 
   return (
     <Link
@@ -450,7 +450,7 @@ export function DashboardPage() {
   const activityUnavailable = notificationsError || goalsError;
 
   return (
-    <main className="perf-dashboard mx-auto max-w-[1600px] space-y-5">
+    <div className="perf-dashboard mx-auto max-w-[1600px] space-y-5">
       {/* ── Hero ───────────────────────────────────────────────────────── */}
       <section
         aria-labelledby="dashboard-title"
@@ -480,7 +480,7 @@ export function DashboardPage() {
               </Link>
             </div>
           </div>
-          <div className="perf-completion flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm">
+          <Link to={goalHref} aria-label={overview ? formatPercent(completionRate) + " " + t("dashboard.goalCompletion") : t("dashboard.goalCompletion")} className="perf-completion flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm">
             {overviewLoading ? (
               <div role="status" className="grid h-20 w-20 place-items-center">
                 <span className="sr-only">{t("common.loading")}</span>
@@ -513,16 +513,24 @@ export function DashboardPage() {
                     t("dashboard.goalsCount", { count: overview?.totalGoals ?? 0 })}
               </p>
             </div>
-          </div>
+          </Link>
         </div>
       </section>
 
       {/* Stat Cards — #1: clickable, each redirects to its detail page */}
       <section aria-label={t("dashboard.overviewSubtitle")}>
-        {(overviewError || reviewsFailed) && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-          <p>{t("common.noData")}</p>
+        {overviewError && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+          <p>{t("dashboard.overviewLoadError", { defaultValue: "Unable to load performance metrics." })}</p>
           <button type="button" disabled={overviewQuery.isFetching || reviewsQuery.isFetching} onClick={() => { void overviewQuery.refetch(); if (canViewOrgOverview) void personalOverviewQuery.refetch(); }} className="rounded-lg border border-current px-3 py-2 disabled:opacity-50">{t("dashboard.retryOverview", { defaultValue: "Retry metrics" })}</button>
         </div>}
+        {canViewOrgOverview && reviewsFailed && (
+          <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 p-4">
+            <p>{t("dashboard.reviewsLoadError", { defaultValue: "Unable to load your pending reviews." })}</p>
+            <button type="button" disabled={reviewsQuery.isFetching} onClick={() => void reviewsQuery.refetch()} className="rounded-lg border px-3 py-2">
+              {t("dashboard.retryReviews", { defaultValue: "Retry reviews" })}
+            </button>
+          </div>
+        )}
         <div className="perf-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {metricCards.map((metric) => (
             <MetricCard
@@ -773,6 +781,6 @@ export function DashboardPage() {
           </div>
         </article>
       </section>
-    </main>
+    </div>
   );
 }
