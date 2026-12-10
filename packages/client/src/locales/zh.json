@@ -264,6 +264,9 @@
     "collapseSidebar": "收起侧边栏"
   },
   "dashboard": {
+    "myPendingReviews": "\u6211\u7684\u5f85\u5904\u7406\u8bc4\u5ba1",
+    "recentGoalsSample": "最近更新的目标：{{count}}",
+    "recentGoalsExplanation": "这些状态数量仅涵盖最近更新的目标。上方完成率包含全部 {{total}} 个目标。",
     "welcomeBack": "欢迎回来，{{name}}！", "there": "您好", "overviewSubtitle": "绩效概览和关键指标。",
     "lastDays": "最近 {{count}} 天", "activeCycles": "进行中的周期", "pendingReviews": "待处理评估", "goalCompletion": "目标完成率", "activePips": "进行中的改进计划", "totalFeedback": "反馈总数",
     "quickActions": "快捷操作", "goalsProgress": "目标进度", "goalsProgressSubtitle": "组织整体目标完成情况", "viewAll": "查看全部", "goalsCount_one": "{{count}} 个目标", "goalsCount_other": "{{count}} 个目标", "recentlyUpdated": "最近更新",

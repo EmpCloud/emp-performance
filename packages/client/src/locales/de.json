@@ -264,6 +264,9 @@
     "collapseSidebar": "Seitenleiste einklappen"
   },
   "dashboard": {
+    "myPendingReviews": "Meine ausstehenden Bewertungen",
+    "recentGoalsSample": "Kürzlich aktualisierte Ziele: {{count}}",
+    "recentGoalsExplanation": "Diese Statuszahlen betreffen kürzlich aktualisierte Ziele. Die Abschlussrate oben umfasst alle {{total}} Ziele.",
     "welcomeBack": "Willkommen zurück, {{name}}!", "there": "Willkommen", "overviewSubtitle": "Leistungsübersicht und wichtige Kennzahlen.",
     "lastDays": "Letzte {{count}} Tage", "activeCycles": "Aktive Zyklen", "pendingReviews": "Ausstehende Beurteilungen", "goalCompletion": "Zielerreichung", "activePips": "Aktive Verbesserungspläne", "totalFeedback": "Gesamtes Feedback",
     "quickActions": "Schnellaktionen", "goalsProgress": "Zielfortschritt", "goalsProgressSubtitle": "Unternehmensweite Zielerreichung", "viewAll": "Alle anzeigen", "goalsCount_one": "{{count}} Ziel", "goalsCount_other": "{{count}} Ziele", "recentlyUpdated": "Kürzlich aktualisiert",

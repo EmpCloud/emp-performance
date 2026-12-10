@@ -264,6 +264,9 @@
     "collapseSidebar": "Réduire la barre latérale"
   },
   "dashboard": {
+    "myPendingReviews": "Mes \u00e9valuations en attente",
+    "recentGoalsSample": "Objectifs récemment mis à jour : {{count}}",
+    "recentGoalsExplanation": "Ces nombres concernent les objectifs récemment mis à jour. Le taux de réalisation ci-dessus inclut les {{total}} objectifs.",
     "welcomeBack": "Bon retour, {{name}} !", "there": "vous", "overviewSubtitle": "Aperçu des performances et indicateurs clés.",
     "lastDays": "Les {{count}} derniers jours", "activeCycles": "Cycles actifs", "pendingReviews": "Évaluations en attente", "goalCompletion": "Réalisation des objectifs", "activePips": "Plans d’amélioration actifs", "totalFeedback": "Retours totaux",
     "quickActions": "Actions rapides", "goalsProgress": "Progression des objectifs", "goalsProgressSubtitle": "Réalisation des objectifs à l’échelle de l’organisation", "viewAll": "Tout afficher", "goalsCount_one": "{{count}} objectif", "goalsCount_other": "{{count}} objectifs", "recentlyUpdated": "Mis à jour récemment",

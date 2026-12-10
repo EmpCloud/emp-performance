@@ -246,6 +246,8 @@
     "collapseSidebar": "Collapse sidebar"
   },
   "dashboard": {
+    "recentGoalsSample": "Recently updated goals: {{count}}",
+    "recentGoalsExplanation": "These status counts cover recently updated goals. Completion above includes all {{total}} goals.",
     "welcomeBack": "Welcome back, {{name}}!", "there": "there", "overviewSubtitle": "Performance overview and key metrics.",
     "personalOverviewSubtitle": "Your performance overview and key metrics.",
     "personalGoalsProgressSubtitle": "Your goal completion",

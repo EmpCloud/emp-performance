@@ -264,6 +264,9 @@
     "collapseSidebar": "Recolher barra lateral"
   },
   "dashboard": {
+    "myPendingReviews": "Minhas avalia\u00e7\u00f5es pendentes",
+    "recentGoalsSample": "Objetivos atualizados recentemente: {{count}}",
+    "recentGoalsExplanation": "Estas contagens referem-se aos objetivos atualizados recentemente. A conclusão acima inclui todos os {{total}} objetivos.",
     "welcomeBack": "Bem-vindo de volta, {{name}}!", "there": "amigo", "overviewSubtitle": "Visão geral do desempenho e métricas principais.",
     "lastDays": "Últimos {{count}} dias", "activeCycles": "Ciclos ativos", "pendingReviews": "Avaliações pendentes", "goalCompletion": "Conclusão de objetivos", "activePips": "Planos de melhoria ativos", "totalFeedback": "Feedback total",
     "quickActions": "Ações rápidas", "goalsProgress": "Progresso dos objetivos", "goalsProgressSubtitle": "Conclusão de objetivos em toda a organização", "viewAll": "Ver tudo", "goalsCount_one": "{{count}} objetivo", "goalsCount_other": "{{count}} objetivos", "recentlyUpdated": "Atualizados recentemente",

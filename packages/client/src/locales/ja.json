@@ -264,6 +264,9 @@
     "collapseSidebar": "サイドバーを折りたたむ"
   },
   "dashboard": {
+    "myPendingReviews": "\u81ea\u5206\u306e\u672a\u5b8c\u4e86\u30ec\u30d3\u30e5\u30fc",
+    "recentGoalsSample": "最近更新された目標：{{count}}",
+    "recentGoalsExplanation": "このステータス集計は最近更新された目標が対象です。上の達成率は全{{total}}件の目標を含みます。",
     "welcomeBack": "おかえりなさい、{{name}}さん！", "there": "ゲスト", "overviewSubtitle": "パフォーマンスの概要と主要指標。",
     "lastDays": "過去{{count}}日間", "activeCycles": "進行中のサイクル", "pendingReviews": "保留中の評価", "goalCompletion": "目標達成率", "activePips": "進行中の改善計画", "totalFeedback": "フィードバック合計",
     "quickActions": "クイックアクション", "goalsProgress": "目標の進捗", "goalsProgressSubtitle": "組織全体の目標達成状況", "viewAll": "すべて表示", "goalsCount_one": "{{count}}件の目標", "goalsCount_other": "{{count}}件の目標", "recentlyUpdated": "最近更新",
