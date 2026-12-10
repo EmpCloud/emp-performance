@@ -148,7 +148,7 @@ const router = Router();
 function sessionContext(req: Request) {
   return {
     userAgent: req.headers["user-agent"],
-    ipAddress: (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip,
+    ipAddress: req.ip,
   };
 }
 

@@ -1,7 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import type { ApiResponse } from "@emp-performance/shared";
 
-const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
+import { API_BASE, getAccessToken, getSessionGeneration, setAccessToken, refreshSession } from "../lib/session";
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -20,22 +20,9 @@ interface AuthSession {
   user: string | null;
 }
 
-let sessionSequence = 0;
-let currentSession: AuthSession | null = null;
-
 function readSession(): AuthSession | null {
-  const accessToken = localStorage.getItem("access_token");
-  const user = localStorage.getItem("user");
-  if (!accessToken) {
-    currentSession = null;
-    return null;
-  }
-  // Only a verified refresh may rotate a token inside an existing generation.
-  // A token/user written by another login starts a different session.
-  if (currentSession?.accessToken !== accessToken || currentSession.user !== user) {
-    currentSession = { id: ++sessionSequence, accessToken, user };
-  }
-  return currentSession;
+  const accessToken = getAccessToken();
+  return accessToken ? { id: getSessionGeneration(), accessToken, user: null } : null;
 }
 
 // Capture the session on the first dispatch, then guard it again at replay.
@@ -56,25 +43,11 @@ let pendingRefresh: { sessionId: number; promise: Promise<string> } | null = nul
 
 async function requestRefreshToken(session: AuthSession): Promise<string> {
   try {
-    const { data } = await axios.post<ApiResponse<{ accessToken: string }>>(
-      `${API_BASE}/auth/refresh-token`,
-      {},
-      {
-        headers: { "Content-Type": "application/json" },
-        withCredentials: true,
-        timeout: 30_000,
-      },
-    );
+    const accessToken = await refreshSession();
     // Logout or a new login may have happened while the request was in flight.
     if (readSession()?.id !== session.id) {
       throw new axios.CanceledError("Authentication session changed during refresh");
     }
-    const accessToken = data.data?.accessToken;
-    if (!data.success || typeof accessToken !== "string" || !accessToken) {
-      throw new Error("Invalid token refresh response");
-    }
-    localStorage.setItem("access_token", accessToken);
-    session.accessToken = accessToken;
     return accessToken;
   } catch (error) {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
@@ -82,7 +55,7 @@ async function requestRefreshToken(session: AuthSession): Promise<string> {
       (status === 401 || status === 403) &&
       readSession()?.id === session.id
     ) {
-      localStorage.removeItem("access_token");
+      setAccessToken(null);
       localStorage.removeItem("refresh_token");
       localStorage.removeItem("user");
       window.location.href = "/login";

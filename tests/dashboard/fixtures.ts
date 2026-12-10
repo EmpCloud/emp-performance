@@ -7,11 +7,7 @@ export async function mockDashboard(page: Page, role = "hr_admin") {
     performanceProfileId: null, role, email: "admin@example.test",
     firstName: "Test", lastName: "Admin", orgName: "Test Organization",
   };
-  await page.addInitScript(({ user }) => {
-    localStorage.setItem("access_token", "dashboard-browser-test");
-    localStorage.setItem("user", JSON.stringify(user));
-    localStorage.setItem("i18nextLng", "en");
-  }, { user });
+  await page.addInitScript(() => localStorage.setItem("emp-performance-language", "en"));
 
   const state = {
     overview: { activeCycles: 4, pendingReviews: 6, goalCompletionRate: 100, pipCount: 2, feedbackCount: 3, totalGoals: 1, completedGoals: 1 },
@@ -29,6 +25,8 @@ export async function mockDashboard(page: Page, role = "hr_admin") {
     const endpoint = url.pathname.replace("/api/v1", "");
     state.requests.push({ method: route.request().method(), path: endpoint, params: Object.fromEntries(url.searchParams) });
     const ok = (data: unknown) => route.fulfill({ json: { success: true, data } });
+    if (endpoint === "/auth/refresh-token") return ok({ accessToken: "test-access-token" });
+    if (endpoint === "/auth/me") return ok(user);
     const unavailable = () => route.fulfill({ status: 503, json: { success: false, error: { code: "UNAVAILABLE", message: "Test service unavailable" } } });
     if (endpoint === "/analytics/overview") return state.failOverview ? unavailable() : ok(state.overview);
     if (endpoint === "/analytics/my-overview") return state.failPersonalOverview ? unavailable() : ok(state.personal);
