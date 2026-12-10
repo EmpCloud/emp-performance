@@ -308,6 +308,11 @@
     "status": { "exceeds": "Supera", "meets": "Atende", "gap": "Lacuna" }
   },
   "myOneOnOnes": {
+    "workspaceSubtitle": "Planeje conversas e acompanhe suas reuni\u00f5es individuais.",
+    "openMeetings": "Reuni\u00f5es abertas ({{count}})",
+    "history": "Hist\u00f3rico de reuni\u00f5es ({{count}})",
+    "pageCounts": "As contagens correspondem a esta p\u00e1gina.",
+    "loadError": "N\u00e3o foi poss\u00edvel carregar as reuni\u00f5es.",
     "title": "Minhas reuniões individuais", "subtitle": "Suas próximas reuniões individuais e as anteriores.", "requestOneOnOne": "Solicitar reunião individual", "emptyTitle": "Ainda não há reuniões", "emptyDescription": "Solicite uma reunião individual com seu gestor para começar.",
     "upcoming": "Próximas ({{count}})", "past": "Anteriores ({{count}})", "defaultRequestTitle": "Solicitação de reunião individual", "requestSuccess": "Reunião individual solicitada", "requestError": "Não foi possível solicitar a reunião",
     "selectManagerError": "Selecione um gestor", "pickDateError": "Escolha uma data", "manager": "Gestor", "selectManager": "— Selecione um gestor —", "topicTitle": "Assunto / Título", "date": "Data", "time": "Hora", "durationMinutes": "Duração (min)", "requesting": "Solicitando...", "sendRequest": "Enviar solicitação",

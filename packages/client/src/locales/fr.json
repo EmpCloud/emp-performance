@@ -308,6 +308,11 @@
     "status": { "exceeds": "Dépasse", "meets": "Conforme", "gap": "Écart" }
   },
   "myOneOnOnes": {
+    "workspaceSubtitle": "Planifiez vos \u00e9changes et suivez vos entretiens individuels.",
+    "openMeetings": "Entretiens ouverts ({{count}})",
+    "history": "Historique des entretiens ({{count}})",
+    "pageCounts": "Les nombres correspondent \u00e0 cette page.",
+    "loadError": "Impossible de charger les entretiens.",
     "title": "Mes entretiens individuels", "subtitle": "Vos prochains entretiens individuels et les précédents.", "requestOneOnOne": "Demander un entretien", "emptyTitle": "Aucun entretien pour le moment", "emptyDescription": "Demandez un entretien individuel avec votre responsable pour commencer.",
     "upcoming": "À venir ({{count}})", "past": "Passés ({{count}})", "defaultRequestTitle": "Demande d’entretien individuel", "requestSuccess": "Entretien individuel demandé", "requestError": "Impossible de demander l’entretien",
     "selectManagerError": "Sélectionnez un responsable", "pickDateError": "Choisissez une date", "manager": "Responsable", "selectManager": "— Sélectionnez un responsable —", "topicTitle": "Sujet / Titre", "date": "Date", "time": "Heure", "durationMinutes": "Durée (min)", "requesting": "Demande en cours...", "sendRequest": "Envoyer la demande",

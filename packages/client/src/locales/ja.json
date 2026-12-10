@@ -308,6 +308,11 @@
     "status": { "exceeds": "上回る", "meets": "達成", "gap": "ギャップ" }
   },
   "myOneOnOnes": {
+    "workspaceSubtitle": "\u5bfe\u8a71\u3092\u8a08\u753b\u3057\u30011\u5bfe1\u306e\u30df\u30fc\u30c6\u30a3\u30f3\u30b0\u3092\u7ba1\u7406\u3057\u307e\u3057\u3087\u3046\u3002",
+    "openMeetings": "\u672a\u5b8c\u4e86\u306e\u30df\u30fc\u30c6\u30a3\u30f3\u30b0 ({{count}})",
+    "history": "\u30df\u30fc\u30c6\u30a3\u30f3\u30b0\u5c65\u6b74 ({{count}})",
+    "pageCounts": "\u4ef6\u6570\u306f\u3053\u306e\u30da\u30fc\u30b8\u306e\u30df\u30fc\u30c6\u30a3\u30f3\u30b0\u3092\u793a\u3057\u307e\u3059\u3002",
+    "loadError": "\u30df\u30fc\u30c6\u30a3\u30f3\u30b0\u3092\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f\u3002",
     "title": "自分の1対1ミーティング", "subtitle": "今後および過去の1対1ミーティング。", "requestOneOnOne": "1対1をリクエスト", "emptyTitle": "ミーティングはまだありません", "emptyDescription": "上司との1対1ミーティングをリクエストして始めましょう。",
     "upcoming": "今後 ({{count}})", "past": "過去 ({{count}})", "defaultRequestTitle": "1対1ミーティングのリクエスト", "requestSuccess": "1対1をリクエストしました", "requestError": "ミーティングをリクエストできませんでした",
     "selectManagerError": "上司を選択してください", "pickDateError": "日付を選択してください", "manager": "上司", "selectManager": "— 上司を選択 —", "topicTitle": "トピック / タイトル", "date": "日付", "time": "時刻", "durationMinutes": "時間（分）", "requesting": "リクエスト中...", "sendRequest": "リクエストを送信",

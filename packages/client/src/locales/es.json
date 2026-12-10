@@ -308,6 +308,11 @@
     "status": { "exceeds": "Supera", "meets": "Cumple", "gap": "Brecha" }
   },
   "myOneOnOnes": {
+    "workspaceSubtitle": "Planifica conversaciones y lleva un registro de tus reuniones individuales.",
+    "openMeetings": "Reuniones abiertas ({{count}})",
+    "history": "Historial de reuniones ({{count}})",
+    "pageCounts": "Los recuentos corresponden a esta p\u00e1gina.",
+    "loadError": "No se pudieron cargar las reuniones.",
     "title": "Mis reuniones 1 a 1", "subtitle": "Tus próximas reuniones individuales y las anteriores.", "requestOneOnOne": "Solicitar reunión 1 a 1", "emptyTitle": "Aún no hay reuniones", "emptyDescription": "Solicita una reunión 1 a 1 con tu responsable para comenzar.",
     "upcoming": "Próximas ({{count}})", "past": "Anteriores ({{count}})", "defaultRequestTitle": "Solicitud de reunión 1 a 1", "requestSuccess": "Reunión 1 a 1 solicitada", "requestError": "No se pudo solicitar la reunión",
     "selectManagerError": "Selecciona un responsable", "pickDateError": "Selecciona una fecha", "manager": "Responsable", "selectManager": "— Selecciona un responsable —", "topicTitle": "Tema / Título", "date": "Fecha", "time": "Hora", "durationMinutes": "Duración (min)", "requesting": "Solicitando...", "sendRequest": "Enviar solicitud",

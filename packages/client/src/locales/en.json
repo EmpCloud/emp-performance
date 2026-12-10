@@ -304,6 +304,11 @@
     "status": { "exceeds": "Exceeds", "meets": "Meets", "gap": "Gap" }
   },
   "myOneOnOnes": {
+    "workspaceSubtitle": "Plan conversations and keep track of your 1-on-1s.",
+    "openMeetings": "Open meetings ({{count}})",
+    "history": "Meeting history ({{count}})",
+    "pageCounts": "Meeting counts reflect this page.",
+    "loadError": "Unable to load meetings.",
     "title": "My 1-on-1s", "subtitle": "Your upcoming and past one-on-one meetings.", "requestOneOnOne": "Request 1-on-1", "emptyTitle": "No meetings yet", "emptyDescription": "Request a 1-on-1 with your manager to get started.",
     "upcoming": "Upcoming ({{count}})", "past": "Past ({{count}})", "defaultRequestTitle": "1-on-1 request", "requestSuccess": "1-on-1 requested", "requestError": "Failed to request meeting",
     "selectManagerError": "Select a manager", "pickDateError": "Pick a date", "manager": "Manager", "selectManager": "— Select a manager —", "topicTitle": "Topic / Title", "date": "Date", "time": "Time", "durationMinutes": "Duration (min)", "requesting": "Requesting...", "sendRequest": "Send Request",

@@ -308,6 +308,11 @@
     "status": { "exceeds": "Übertroffen", "meets": "Erfüllt", "gap": "Lücke" }
   },
   "myOneOnOnes": {
+    "workspaceSubtitle": "Planen Sie Gespr\u00e4che und behalten Sie Ihre Einzelgespr\u00e4che im Blick.",
+    "openMeetings": "Offene Gespr\u00e4che ({{count}})",
+    "history": "Gespr\u00e4chsverlauf ({{count}})",
+    "pageCounts": "Die Gespr\u00e4chszahlen beziehen sich auf diese Seite.",
+    "loadError": "Gespr\u00e4che konnten nicht geladen werden.",
     "title": "Meine Einzelgespräche", "subtitle": "Ihre bevorstehenden und vergangenen Einzelgespräche.", "requestOneOnOne": "Einzelgespräch anfragen", "emptyTitle": "Noch keine Gespräche", "emptyDescription": "Fragen Sie ein Einzelgespräch mit Ihrer Führungskraft an.",
     "upcoming": "Bevorstehend ({{count}})", "past": "Vergangen ({{count}})", "defaultRequestTitle": "Anfrage für ein Einzelgespräch", "requestSuccess": "Einzelgespräch angefragt", "requestError": "Gespräch konnte nicht angefragt werden",
     "selectManagerError": "Führungskraft auswählen", "pickDateError": "Datum auswählen", "manager": "Führungskraft", "selectManager": "— Führungskraft auswählen —", "topicTitle": "Thema / Titel", "date": "Datum", "time": "Uhrzeit", "durationMinutes": "Dauer (Min.)", "requesting": "Wird angefragt...", "sendRequest": "Anfrage senden",
