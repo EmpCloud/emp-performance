@@ -1,13 +1,15 @@
 import { Request, Response, NextFunction } from "express";
 
 // Simple in-memory rate limiter (no Redis dependency required)
-const store = new Map<string, { count: number; resetAt: number }>();
+const stores = new Set<Map<string, { count: number; resetAt: number }>>();
 
 // Clean up expired entries every 5 minutes without keeping the process alive.
 const cleanupTimer = setInterval(() => {
   const now = Date.now();
-  for (const [key, val] of store) {
-    if (val.resetAt < now) store.delete(key);
+  for (const store of stores) {
+    for (const [key, val] of store) {
+      if (val.resetAt <= now) store.delete(key);
+    }
   }
 }, 5 * 60 * 1000);
 cleanupTimer.unref();
@@ -20,14 +22,16 @@ interface RateLimitOptions {
 
 export function rateLimit(options: RateLimitOptions) {
   const { windowMs, max, keyFn } = options;
+  const store = new Map<string, { count: number; resetAt: number }>();
+  stores.add(store);
 
   return (req: Request, res: Response, next: NextFunction) => {
-    if (process.env.RATE_LIMIT_DISABLED === "true") return next();
+    if (process.env.RATE_LIMIT_DISABLED === "true" && process.env.NODE_ENV !== "production") return next();
     const key = keyFn ? keyFn(req) : (req.ip || "unknown");
     const now = Date.now();
     const record = store.get(key);
 
-    if (!record || record.resetAt < now) {
+    if (!record || record.resetAt <= now) {
       store.set(key, { count: 1, resetAt: now + windowMs });
       res.setHeader("X-RateLimit-Limit", max);
       res.setHeader("X-RateLimit-Remaining", max - 1);

@@ -10,14 +10,14 @@ import {
   Loader2,
   Plus,
   X,
+  ArrowUpRight,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/api/client";
 import { formatDate } from "@/lib/utils";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Pagination } from "@/components/Pagination";
 import { EmptyState } from "@/components/EmptyState";
 import { useAuthStore } from "@/lib/auth-store";
 import toast from "react-hot-toast";
+import "./my-one-on-ones.css";
 
 interface Meeting {
   id: string;
@@ -45,13 +45,16 @@ export function MyOneOnOnesPage() {
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: ["meetings", "my", user?.empcloudUserId, page],
-    queryFn: () =>
-      apiGet<{ data: Meeting[]; total: number; page: number; totalPages: number }>("/meetings", {
+    queryKey: ["meetings", "my", user?.empcloudOrgId, user?.empcloudUserId, page],
+    queryFn: async () => {
+      const result = await apiGet<{ data: Meeting[]; total: number; page: number; totalPages: number }>("/meetings", {
         employeeId: user?.empcloudUserId,
         perPage: 100,
         page,
-      }),
+      });
+      if (!result.success || !result.data) throw new Error("Meetings unavailable");
+      return result;
+    },
     enabled: !!user,
   });
 
@@ -62,26 +65,29 @@ export function MyOneOnOnesPage() {
     if (page > lastPage) setPage(lastPage);
   }, [isLoading, isFetching, isError, pagination, page]);
   const meetings = data?.data?.data || [];
-  const upcoming = meetings.filter((m) => m.status === "scheduled" || m.status === "requested");
-  const past = meetings.filter((m) => m.status === "completed" || m.status === "cancelled");
+  const upcoming = meetings.filter((m) => m.status === "scheduled" || m.status === "requested").sort((a,b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
+  const past = meetings.filter((m) => m.status === "completed" || m.status === "cancelled").sort((a,b) => Date.parse(b.scheduled_at) - Date.parse(a.scheduled_at));
 
   return (
-    <div>
-      <div className="flex items-start justify-between">
+    <div className="one-on-ones-workspace">
+      <header className="one-on-ones-heading">
+        <span className="one-on-ones-heading-icon"><Users size={25} aria-hidden="true" /></span>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t("myOneOnOnes.title")}</h1>
+          <h1>{t("myOneOnOnes.title")}</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {t("myOneOnOnes.subtitle")}
+            {t("myOneOnOnes.workspaceSubtitle")}
           </p>
         </div>
         <button
           onClick={() => setShowRequest((v) => !v)}
-          className="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          aria-expanded={showRequest}
+          aria-controls="request-meeting-form"
+          className="meeting-request-button"
         >
-          {showRequest ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          {showRequest ? <X aria-hidden="true" className="h-4 w-4" /> : <Plus aria-hidden="true" className="h-4 w-4" />}
           {showRequest ? t("common.close") : t("myOneOnOnes.requestOneOnOne")}
         </button>
-      </div>
+      </header>
 
       {showRequest && (
         <RequestMeetingForm
@@ -93,12 +99,12 @@ export function MyOneOnOnesPage() {
       )}
 
       {isLoading ? (
-        <div className="mt-8 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
+        <div className="meetings-loading" role="status" aria-label={t("common.loading")}>
+          <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-brand-600" />
         </div>
       ) : isError ? (
-        <div role="alert" className="mt-6 text-red-600">Unable to load meetings.
-          <button disabled={isFetching} onClick={() => { void refetch(); }} className="ml-3 underline">Retry meetings</button>
+        <div role="alert" className="meetings-error">{t("myOneOnOnes.loadError")}
+          <button disabled={isFetching} onClick={() => { void refetch(); }}>{t("myReviews.retry")}</button>
         </div>
       ) : meetings.length === 0 ? (
         <EmptyState
@@ -107,13 +113,13 @@ export function MyOneOnOnesPage() {
           description={t("myOneOnOnes.emptyDescription")}
         />
       ) : (
-        <div className="mt-6 space-y-8">
+        <div className="meetings-sections">
           {upcoming.length > 0 && (
-            <section>
-              <h2 className="text-lg font-semibold text-gray-900 mb-3">
-                {t("myOneOnOnes.upcoming", { count: upcoming.length })}
+            <section className="meetings-section" aria-labelledby="open-meetings-heading">
+              <h2 id="open-meetings-heading">
+                <Calendar size={18} aria-hidden="true" />{t("myOneOnOnes.openMeetings", { count: upcoming.length })}
               </h2>
-              <div className="space-y-3">
+              <div className="meeting-list">
                 {upcoming.map((m) => (
                   <MeetingRow key={m.id} meeting={m} />
                 ))}
@@ -122,11 +128,11 @@ export function MyOneOnOnesPage() {
           )}
 
           {past.length > 0 && (
-            <section>
-              <h2 className="text-lg font-semibold text-gray-500 mb-3">
-                {t("myOneOnOnes.past", { count: past.length })}
+            <section className="meetings-section" aria-labelledby="meeting-history-heading">
+              <h2 id="meeting-history-heading">
+                <CheckCircle2 size={18} aria-hidden="true" />{t("myOneOnOnes.history", { count: past.length })}
               </h2>
-              <div className="space-y-3">
+              <div className="meeting-list">
                 {past.map((m) => (
                   <MeetingRow key={m.id} meeting={m} />
                 ))}
@@ -137,8 +143,11 @@ export function MyOneOnOnesPage() {
       )}
       {!isError && pagination && pagination.totalPages > 1 && (
         <div className="mt-6">
-          <p className="mb-2 text-sm text-gray-500">Upcoming and past counts reflect this page.</p>
-          <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={setPage} />
+          <p className="mb-2 text-sm text-gray-500">{t("myOneOnOnes.pageCounts")}</p>
+          <nav className="meetings-pagination" aria-label={t("myOneOnOnes.title")}>
+            <span>{t("myReviews.pageSummary", { page: pagination.page, total: pagination.totalPages })}</span>
+            <div><button type="button" disabled={page <= 1 || isFetching} onClick={() => setPage(page - 1)}>{t("myReviews.previous")}</button><button type="button" disabled={page >= pagination.totalPages || isFetching} onClick={() => setPage(page + 1)}>{t("myReviews.next")}</button></div>
+          </nav>
         </div>
       )}
     </div>
@@ -147,6 +156,7 @@ export function MyOneOnOnesPage() {
 
 function RequestMeetingForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
+  const user = useAuthStore(state => state.user);
   const [managerId, setManagerId] = useState("");
   const [title, setTitle] = useState(() => t("myOneOnOnes.defaultRequestTitle"));
   const [date, setDate] = useState("");
@@ -154,7 +164,7 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
   const [duration, setDuration] = useState(30);
 
   const { data: usersData } = useQuery({
-    queryKey: ["users", "list"],
+    queryKey: ["users", "list", user?.empcloudOrgId],
     queryFn: () => apiGet<OrgUser[]>("/users"),
   });
   const orgUsers: OrgUser[] = usersData?.data ?? [];
@@ -171,6 +181,8 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
+      id="request-meeting-form"
+      aria-label={t("myOneOnOnes.requestOneOnOne")}
       onSubmit={(e) => {
         e.preventDefault();
         if (!managerId) return toast.error(t("myOneOnOnes.selectManagerError"));
@@ -183,13 +195,14 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
           duration_minutes: Number(duration) || 30,
         });
       }}
-      className="mt-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm space-y-4"
+      className="meeting-request-form space-y-4"
     >
       <div>
-        <label className="block text-sm font-medium text-gray-700">
+        <label htmlFor="meeting-manager" className="block text-sm font-medium text-gray-700">
           {t("myOneOnOnes.manager")} <span className="text-red-500">*</span>
         </label>
         <select
+          id="meeting-manager"
           value={managerId}
           onChange={(e) => setManagerId(e.target.value)}
           required
@@ -204,8 +217,9 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
         </select>
       </div>
       <div>
-        <label className="block text-sm font-medium text-gray-700">{t("myOneOnOnes.topicTitle")}</label>
+        <label htmlFor="meeting-topic" className="block text-sm font-medium text-gray-700">{t("myOneOnOnes.topicTitle")}</label>
         <input
+          id="meeting-topic"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           minLength={2}
@@ -215,21 +229,23 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label htmlFor="meeting-date" className="block text-sm font-medium text-gray-700">
             {t("myOneOnOnes.date")} <span className="text-red-500">*</span>
           </label>
           <input
+            id="meeting-date"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
-            min={new Date().toISOString().slice(0, 10)}
+            min={new Intl.DateTimeFormat("en-CA").format(new Date())}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">{t("myOneOnOnes.time")}</label>
+          <label htmlFor="meeting-time" className="block text-sm font-medium text-gray-700">{t("myOneOnOnes.time")}</label>
           <input
+            id="meeting-time"
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
@@ -237,8 +253,9 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">{t("myOneOnOnes.durationMinutes")}</label>
+          <label htmlFor="meeting-duration" className="block text-sm font-medium text-gray-700">{t("myOneOnOnes.durationMinutes")}</label>
           <select
+            id="meeting-duration"
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value))}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -264,48 +281,22 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
 
 function MeetingRow({ meeting }: { meeting: Meeting }) {
   const { t, i18n } = useTranslation();
-  const isCompleted = meeting.status === "completed";
-
-  return (
-    <Link
-      to={`/my/one-on-ones/${meeting.id}`}
-      className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow"
-    >
-      <div
-        className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-          isCompleted ? "bg-green-50" : "bg-blue-50"
-        }`}
-      >
-        {isCompleted ? (
-          <CheckCircle2 className="h-5 w-5 text-green-600" />
-        ) : (
-          <Calendar className="h-5 w-5 text-blue-600" />
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="font-medium text-gray-900 truncate">{meeting.title}</h3>
-        <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-500">
-          <span className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {t("myOneOnOnes.withManager", { name: meeting.manager_name ?? `#${meeting.manager_id}` })}
-          </span>
-          <span className="flex items-center gap-1">
-            <Calendar className="h-3 w-3" />
-            {formatDate(meeting.scheduled_at, i18n.resolvedLanguage)}
-          </span>
-          <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {t("myOneOnOnes.minutes", { count: meeting.duration_minutes })}
-          </span>
-        </div>
-      </div>
-      <StatusBadge
-        colorClass={
-          isCompleted ? "bg-green-50 text-green-700" : "bg-blue-50 text-blue-700"
-        }
-      >
-        {t(`myOneOnOnes.status.${meeting.status}`, { defaultValue: meeting.status })}
-      </StatusBadge>
-    </Link>
-  );
+  const date = new Date(meeting.scheduled_at);
+  const validDate = Number.isFinite(date.getTime());
+  const locale = i18n.resolvedLanguage || "en";
+  const statusClass = ["completed", "cancelled", "requested", "scheduled"].includes(meeting.status) ? meeting.status : "scheduled";
+  return <Link to={`/my/one-on-ones/${meeting.id}`} className={`personal-meeting-row ${statusClass}`}>
+    <span className="meeting-date-tile" aria-hidden="true">
+      <span>{validDate ? new Intl.DateTimeFormat(locale, { month: "short" }).format(date) : "-"}</span>
+      <strong>{validDate ? new Intl.DateTimeFormat(locale, { day: "numeric" }).format(date) : "-"}</strong>
+    </span>
+    <div className="meeting-identity"><h3>{meeting.title}</h3>
+      <p><Users size={13} aria-hidden="true" />{t("myOneOnOnes.withManager", { name: meeting.manager_name ?? `#${meeting.manager_id}` })}</p>
+    </div>
+    <div className="meeting-schedule"><span><Calendar size={13} aria-hidden="true" />{validDate ? formatDate(meeting.scheduled_at, locale) : "-"}</span>
+      <span><Clock size={13} aria-hidden="true" />{validDate ? new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date) : "-"}<span className="meeting-duration">{t("myOneOnOnes.minutes", { count: meeting.duration_minutes })}</span></span>
+    </div>
+    <span className={`meeting-status ${statusClass}`}>{meeting.status === "completed" ? <CheckCircle2 size={13} aria-hidden="true" /> : meeting.status === "cancelled" ? <X size={13} aria-hidden="true" /> : <Clock size={13} aria-hidden="true" />}{t(`myOneOnOnes.status.${meeting.status}`, { defaultValue: meeting.status })}</span>
+    <ArrowUpRight className="meeting-open-icon" size={18} aria-hidden="true" />
+  </Link>;
 }

@@ -72,8 +72,7 @@ test("selected key results require an explicit value including zero", async ({pa
 });
 
 test("employee meeting notes are read only",async ({page})=>{
- await mockShell(page);
- await page.addInitScript(()=>{const user=JSON.parse(localStorage.getItem("user")!);user.role="employee";localStorage.setItem("user",JSON.stringify(user));});
+ await mockShell(page, "employee");
  await page.route("**/api/v1/meetings/m1",r=>r.fulfill({json:{success:true,data:{id:"m1",title:"Meeting",employee_id:7,manager_id:8,scheduled_at:new Date().toISOString(),duration_minutes:30,status:"scheduled",meeting_notes:"Manager notes",agendaItems:[]}}}));
  await page.goto("/my/one-on-ones/m1");
  await expect(page.getByPlaceholder("Meeting notes...")).toBeDisabled();
