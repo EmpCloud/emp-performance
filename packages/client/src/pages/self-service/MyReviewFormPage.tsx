@@ -124,6 +124,8 @@ export function MyReviewFormPage() {
       ["my-reviews-to-complete"],
       ["my-reviews-about-me"],
       ["my-reviews-pending-count"],
+      ["my-reviews-summary"],
+      ["my-reviews-workspace"],
       ["analytics", "my-overview"],
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
