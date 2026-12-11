@@ -1,4 +1,31 @@
 {
+  "peerNominateUI": {
+    "subtitle": "Suggest colleagues to provide feedback for your review cycle.",
+    "newNomination": "New nomination",
+    "formHelp": "Choose a review cycle and a colleague you work with.",
+    "cyclesError": "Unable to load review cycles.",
+    "usersError": "Unable to load colleagues.",
+    "noCycles": "No review cycles are available for nominations.",
+    "noColleagues": "No colleagues match this search. Try another name or email.",
+    "submitError": "Unable to submit the nomination. Your selection is saved; please try again.",
+    "approvalNote": "HR approval is required",
+    "guideTitle": "Choose a thoughtful reviewer",
+    "guideHelp": "Choose someone who has worked closely with you and can share specific examples of your strengths and areas to develop.",
+    "selectCycleTitle": "Select a review cycle",
+    "selectCycleHelp": "Your nominations and their approval status will appear here.",
+    "historyError": "Unable to load your nominations.",
+    "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "declined": "Declined"
+    },
+    "cycleStatus": {
+        "draft": "Draft",
+        "active": "Active",
+        "in_review": "In review",
+        "calibration": "Calibration"
+    }
+},
   "brand": "EMP Performance",
   "outcomeCorrection": {
     "manageHeading": "Rating correction",
