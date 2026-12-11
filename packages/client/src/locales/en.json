@@ -1,4 +1,17 @@
 {
+  "cycleListUI": {
+    "subtitle": "Manage review periods, participants, and cycle progress.",
+    "results": "Review cycles",
+    "count_one": "{{count}} cycle",
+    "count_other": "{{count}} cycles",
+    "refresh": "Refresh",
+    "search": "Search review cycles",
+    "loadError": "Unable to load review cycles",
+    "retryHelp": "Try again to retrieve the latest cycles.",
+    "filteredEmpty": "No matching review cycles",
+    "filterHelp": "Try another search or clear your filters.",
+    "actionsFor": "Actions for {{name}}"
+},
   "peerSubmitUI": {
     "selectTitle": "Choose a review",
     "selectHelp": "Select a cycle, then a colleague you are approved to review.",
