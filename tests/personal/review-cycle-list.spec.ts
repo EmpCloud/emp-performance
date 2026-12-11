@@ -1,0 +1,23 @@
+import {test,expect} from "@playwright/test";
+import {mockShell} from "./fixtures";
+const row={id:'cycle-1',name:'Annual performance review',description:'Review goals, development and performance.',type:'annual',status:'draft',start_date:'2026-01-01',end_date:'2026-12-31',participant_count:12};
+test('cycle search, filters, history and responsive disclosures work',async({page})=>{
+ await mockShell(page);await page.route('**/api/v1/review-cycles**',route=>{const url=new URL(route.request().url());return route.fulfill({json:{success:true,data:{data:[{...row,status:url.searchParams.get('status') || 'active'}],total:1,page:1,totalPages:1}}});});
+ await page.goto('/review-cycles');await expect(page.getByRole('link',{name:row.name,exact:true})).toHaveAttribute('href','/review-cycles/cycle-1');await page.getByRole('button',{name:'Active',exact:true}).click();await expect(page).toHaveURL(/status=active/);await page.getByRole('searchbox',{name:'Search review cycles',exact:true}).fill('Annual');await expect(page).toHaveURL(/search=Annual/);await page.getByRole('button',{name:'Completed',exact:true}).click();await expect(page).toHaveURL(/status=completed/);await page.goBack();await expect(page.getByRole('button',{name:'Active',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('searchbox')).toHaveValue('Annual');
+ await page.getByRole('button',{name:'Actions for '+row.name,exact:true}).click();await expect(page.getByRole('link',{name:'Edit',exact:true})).toHaveAttribute('href','/review-cycles/cycle-1?edit=1');await expect(page.getByRole('button',{name:'Delete',exact:true})).toHaveCount(0);await page.getByRole('link',{name:'Edit',exact:true}).focus();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Actions for '+row.name})).toBeFocused();
+ await page.screenshot({path:'test-results/cycles-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.classList.add('dark'));await page.getByRole('button',{name:'Actions for '+row.name}).click();await expect(page.getByRole('link',{name:/view details/i})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/cycles-mobile-dark.png',fullPage:true});
+});
+test('cycle errors can retry and filtered empty lists can clear filters',async({page})=>{
+ await mockShell(page);let fail=true;
+ await page.route('**/api/v1/review-cycles**',route=>fail?route.fulfill({status:503,json:{success:false}}):route.fulfill({json:{success:true,data:{data:[],total:0,page:1,totalPages:0}}}));
+ await page.goto('/review-cycles?status=draft&search=missing');await expect(page.getByRole('alert')).toContainText('Unable to load review cycles');await expect(page.getByText('No matching review cycles',{exact:true})).toHaveCount(0);fail=false;await page.getByRole('button',{name:'Try again',exact:true}).click();await expect(page.getByText('No matching review cycles',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Clear filters',exact:false}).click();await expect(page).toHaveURL(/\/review-cycles$/);await expect(page.getByRole('searchbox')).toHaveValue('');
+});
+test('draft launch refreshes status and confirmed deletion recovers pagination',async({page})=>{
+ await mockShell(page);let total=21;let launched=false;let deleted=false;
+ await page.route('**/api/v1/review-cycles**',route=>{
+  const method=route.request().method();if(method==='POST'){launched=true;return route.fulfill({json:{success:true,data:{}}});}if(method==='DELETE'){deleted=true;total=20;return route.fulfill({json:{success:true,data:{}}});}
+  const n=Number(new URL(route.request().url()).searchParams.get('page')||1);return route.fulfill({json:{success:true,data:{data:deleted&&n===2?[]:[{...row,status:launched?'active':'draft'}],total,page:n,totalPages:Math.ceil(total/20)}}});
+ });
+ await page.goto('/review-cycles?page=2');await page.getByRole('button',{name:'Actions for '+row.name}).click();await page.getByRole('button',{name:'Delete',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();expect(deleted).toBe(false);await page.getByRole('button',{name:'Delete',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();await expect(page).toHaveURL(/page=1/);
+ await page.getByRole('button',{name:'Actions for '+row.name}).click();await page.getByRole('button',{name:/launch cycle/i}).click();await expect(page.getByRole('button',{name:'Delete',exact:true})).toHaveCount(0);expect(launched).toBe(true);
+});
