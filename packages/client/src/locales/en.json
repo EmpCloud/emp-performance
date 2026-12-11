@@ -1,4 +1,35 @@
 {
+  "peerSubmitUI": {
+    "selectTitle": "Choose a review",
+    "selectHelp": "Select a cycle, then a colleague you are approved to review.",
+    "colleague": "Colleague to review",
+    "startTitle": "Ready to share your feedback?",
+    "startHelp": "Select a review cycle to see your approved peer review assignments.",
+    "chooseColleague": "Choose a colleague",
+    "colleagueHelp": "Select an approved assignment above to open the review.",
+    "cyclesError": "Unable to load review cycles.",
+    "assignmentsError": "Unable to load review assignments.",
+    "responseError": "Unable to load this review.",
+    "frameworkError": "Unable to load the competency framework.",
+    "noCycles": "No active review cycles are available.",
+    "reviewing": "Reviewing",
+    "guideTitle": "Make your feedback useful",
+    "guideHelp": "Describe specific examples from your work together. Balance strengths with practical suggestions for improvement.",
+    "scaleTitle": "Rating scale",
+    "scaleHelp": "Rate from 1 (lowest) to 5 (highest). Overall rating is required; written feedback and competency ratings are optional.",
+    "assessmentHelp": "Share an overall rating and feedback grounded in examples.",
+    "competencyHelp": "Rate the competencies you can assess. Unrated competencies are left blank.",
+    "commentFor": "Comment on {{name}} (optional)",
+    "ratingOption": "{{rating}} out of 5",
+    "notRated": "Not rated",
+    "submitHelp": "Check your feedback before submitting. Submitted reviews cannot be edited.",
+    "submitError": "Unable to submit your review. Your feedback is kept; please try again.",
+    "discard": "Discard your unsaved peer review changes?",
+    "cycleStatus": {
+        "active": "Active",
+        "in_review": "In review"
+    }
+},
   "peerNominateUI": {
     "subtitle": "Suggest colleagues to provide feedback for your review cycle.",
     "newNomination": "New nomination",
