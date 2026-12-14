@@ -1,215 +1,40 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import {
-  Plus,
-  Users,
-  Calendar,
-  Clock,
-  Loader2,
-  CheckCircle2,
-  Search,
-} from "lucide-react";
-import { apiGet } from "@/api/client";
-import { formatDate } from "@/lib/utils";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Pagination } from "@/components/Pagination";
-import { EmptyState } from "@/components/EmptyState";
-import { DeleteRecordButton } from "@/components/DeleteRecordButton";
-import { useAuthStore } from "@/lib/auth-store";
-
-interface Meeting {
-  id: string;
-  title: string;
-  employee_id: number;
-  manager_id: number;
-  employee_name: string | null;
-  manager_name: string | null;
-  scheduled_at: string;
-  duration_minutes: number;
-  status: string;
+﻿import {useEffect,useState} from "react";
+import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {Link,useSearchParams} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import {Plus,Users,Calendar,Clock,Loader2,CheckCircle2,Search,ChevronRight,Trash2} from "lucide-react";
+import {apiGet,apiDelete} from "@/api/client";
+import {useAuthStore} from "@/lib/auth-store";
+import {useConfirm} from "@/components/ConfirmDialog";
+import {formatDate} from "@/lib/utils";
+import toast from "react-hot-toast";
+import "../self-service/my-one-on-ones.css";
+import "./meeting-list.css";
+interface Meeting {id:string;title:string;employee_id:number;manager_id:number;employee_name:string|null;manager_name:string|null;scheduled_at:string;duration_minutes:number;status:string;}
+interface MeetingPage {data:Meeting[];total:number;page:number;perPage:number;totalPages:number;}
+const statuses=["","requested","scheduled","completed","cancelled"];
+const sorts=["scheduled_at:desc","scheduled_at:asc","title:asc","title:desc","status:asc"];
+function MeetingRow({meeting}:{meeting:Meeting}){
+ const {t,i18n}=useTranslation();const locale=i18n.resolvedLanguage;const user=useAuthStore(state=>state.user);const confirm=useConfirm();const cache=useQueryClient();
+ const canDelete=!!user && (meeting.manager_id===user.empcloudUserId || ["super_admin","org_admin","hr_admin","hr_manager"].includes(user.role));
+ const deletion=useMutation({mutationFn:async()=>{const result=await apiDelete(`/meetings/${meeting.id}`);if(!result.success)throw new Error("Deletion failed");return result;},onSuccess:()=>{void cache.invalidateQueries({queryKey:["meetings"]});toast.success(t("allMeetingsUI.deleted"));}});
+ const date=new Date(meeting.scheduled_at);const valid=Number.isFinite(date.getTime());const Icon=meeting.status==="completed"?CheckCircle2:meeting.status==="requested"?Clock:Calendar;
+ return <article className="am-record"><div className="am-row"><Link to={`/one-on-ones/${meeting.id}`} className="personal-meeting-row am-meeting-link"><span className="meeting-date-tile" aria-hidden="true"><span>{valid?new Intl.DateTimeFormat(locale,{month:"short"}).format(date):"-"}</span><strong>{valid?new Intl.DateTimeFormat(locale,{day:"numeric"}).format(date):"-"}</strong></span><div className="meeting-identity"><h3>{meeting.title}</h3><p><Users size={13} aria-hidden="true"/><span>{meeting.employee_name || `#${meeting.employee_id}`}<span aria-hidden="true"> · </span>{meeting.manager_name || `#${meeting.manager_id}`}</span></p></div><div className="meeting-schedule"><span><Calendar size={13} aria-hidden="true"/><time dateTime={meeting.scheduled_at}>{valid?formatDate(meeting.scheduled_at,locale):t("allMeetingsUI.noDate")}</time></span><span><Clock size={13} aria-hidden="true"/>{valid?new Intl.DateTimeFormat(locale,{hour:"numeric",minute:"2-digit"}).format(date):"-"}<span className="meeting-duration">{t("myOneOnOnes.minutes",{count:meeting.duration_minutes})}</span></span></div><span className={`meeting-status ${meeting.status}`}><Icon size={12} aria-hidden="true"/>{t(`allMeetingsUI.status.${meeting.status}`,{defaultValue:meeting.status})}</span><ChevronRight size={16} className="meeting-open-icon" aria-hidden="true"/></Link>{canDelete && <button className="am-delete" disabled={deletion.isPending} aria-label={t("allMeetingsUI.deleteAction",{title:meeting.title})} title={t("allMeetingsUI.deleteAction",{title:meeting.title})} onClick={async()=>{if(await confirm({title:t("allMeetingsUI.deleteTitle",{title:meeting.title}),message:t("allMeetingsUI.deleteMessage"),confirmLabel:t("common.delete"),variant:"danger"}))deletion.mutate();}}>{deletion.isPending?<Loader2 size={16} className="animate-spin" aria-hidden="true"/>:<Trash2 size={16} aria-hidden="true"/>}</button>}</div>{deletion.isError && <p className="am-delete-error" role="alert">{t("allMeetingsUI.deleteError")}</p>}</article>;
 }
-
-interface MeetingPage {
-  data: Meeting[];
-  total: number;
-  page: number;
-  perPage: number;
-  totalPages: number;
-}
-
-const STATUS_OPTIONS = ["", "requested", "scheduled", "completed", "cancelled"];
-
-export function MeetingListPage() {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [sort, setSort] = useState("scheduled_at");
-  const [order, setOrder] = useState<"asc" | "desc">("desc");
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["meetings", page, search, status, sort, order],
-    queryFn: () =>
-      apiGet<MeetingPage>("/meetings", {
-        page,
-        perPage: 20,
-        sort,
-        order,
-        ...(search ? { search } : {}),
-        ...(status ? { status } : {}),
-      }),
-  });
-
-  const meetings = data?.data?.data ?? [];
-  const pager = data?.data;
-
-  return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">1-on-1 Meetings</h1>
-          <p className="mt-1 text-sm text-gray-500">Schedule and track one-on-one meetings.</p>
-        </div>
-        <Link
-          to="/one-on-ones/new"
-          className="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          <Plus className="h-4 w-4" />
-          New Meeting
-        </Link>
-      </div>
-
-      {/* Filters */}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search by title..."
-            className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          />
-        </div>
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s === "" ? "All statuses" : s}
-            </option>
-          ))}
-        </select>
-        <select
-          value={`${sort}:${order}`}
-          onChange={(e) => {
-            const [s, o] = e.target.value.split(":");
-            setSort(s);
-            setOrder(o as "asc" | "desc");
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          <option value="scheduled_at:desc">Date (newest)</option>
-          <option value="scheduled_at:asc">Date (oldest)</option>
-          <option value="title:asc">Title (A–Z)</option>
-          <option value="title:desc">Title (Z–A)</option>
-          <option value="status:asc">Status</option>
-        </select>
-      </div>
-
-      {isLoading ? (
-        <div className="mt-12 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-        </div>
-      ) : meetings.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No meetings found"
-          description="Try adjusting your filters or schedule a new 1-on-1 meeting."
-        />
-      ) : (
-        <div className="mt-6 space-y-3">
-          {meetings.map((meeting) => (
-            <MeetingCard key={meeting.id} meeting={meeting} />
-          ))}
-        </div>
-      )}
-
-      {/* Pager */}
-      {pager && (
-        <Pagination
-          page={pager.page}
-          totalPages={pager.totalPages}
-          total={pager.total}
-          onPageChange={setPage}
-        />
-      )}
-    </div>
-  );
-}
-
-function MeetingCard({ meeting }: { meeting: Meeting }) {
-  const user = useAuthStore((state) => state.user);
-  const isCompleted = meeting.status === "completed";
-  const isCancelled = meeting.status === "cancelled";
-
-  return (
-    <div className="relative">
-    <Link
-      to={`/one-on-ones/${meeting.id}`}
-      className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 pr-14 shadow-sm transition-shadow hover:shadow-md"
-    >
-      <div
-        className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-          isCompleted ? "bg-green-50" : "bg-blue-50"
-        }`}
-      >
-        {isCompleted ? (
-          <CheckCircle2 className="h-5 w-5 text-green-600" />
-        ) : (
-          <Calendar className="h-5 w-5 text-blue-600" />
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="font-medium text-gray-900 truncate">{meeting.title}</h3>
-        <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-500">
-          <span className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {meeting.employee_name ?? `#${meeting.employee_id}`}
-            {" · "}
-            {meeting.manager_name ?? `#${meeting.manager_id}`}
-          </span>
-          <span className="flex items-center gap-1">
-            <Calendar className="h-3 w-3" />
-            {formatDate(meeting.scheduled_at)}
-          </span>
-          <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {meeting.duration_minutes} min
-          </span>
-        </div>
-      </div>
-      <StatusBadge
-        colorClass={
-          isCompleted
-            ? "bg-green-50 text-green-700"
-            : isCancelled
-              ? "bg-gray-100 text-gray-500"
-              : "bg-blue-50 text-blue-700"
-        }
-      >
-        {meeting.status}
-      </StatusBadge>
-    </Link>
-    {user && (meeting.manager_id === user.empcloudUserId || ["super_admin", "org_admin", "hr_admin", "hr_manager"].includes(user.role)) && <div className="absolute right-2 top-1/2 -translate-y-1/2"><DeleteRecordButton url={`/meetings/${meeting.id}`} queryKey="meetings" name={meeting.title} message="Delete this meeting and its associated agenda, notes, and action items?" /></div>}
-    </div>
-  );
+export function MeetingListPage(){
+ const {t}=useTranslation();const user=useAuthStore(state=>state.user);const [params,setParams]=useSearchParams();const raw=Number(params.get("page") ?? 1);const page=Number.isSafeInteger(raw)&&raw>0?raw:1;const search=params.get("search") ?? "";const status=statuses.includes(params.get("status") ?? "")?params.get("status") ?? "":"";const sortValue=sorts.includes(params.get("sort") ?? "")?params.get("sort")!:sorts[0];const [sort,order]=sortValue.split(":");const [input,setInput]=useState(search);
+ function update(key:string,value:string,replace=false){const next=new URLSearchParams(window.location.search);value?next.set(key,value):next.delete(key);if(key!=="page")next.delete("page");setParams(next,{replace});}
+ useEffect(()=>setInput(search),[search]);useEffect(()=>{if(input.trim()===search)return;const timer=setTimeout(()=>update("search",input.trim(),true),300);return()=>clearTimeout(timer);},[input,search]);
+ const query=useQuery({queryKey:["meetings","all",user?.empcloudOrgId,user?.empcloudUserId,page,search,status,sortValue],queryFn:async()=>{const result=await apiGet<MeetingPage>("/meetings",{page,perPage:20,sort,order,search:search || undefined,status:status || undefined});if(!result.success || !result.data)throw new Error("Meetings unavailable");return result.data;},retry:1});
+ useEffect(()=>{if(!query.isSuccess || query.isFetching)return;const last=Math.max(1,query.data.totalPages);if(page>last)update("page",String(last),true);},[query.isSuccess,query.isFetching,query.data,page]);
+ const filtered=!!(search || status || sortValue!==sorts[0]);
+ const clear=()=>{setInput("");setParams({});};
+ return <div className="one-on-ones-workspace all-meetings-workspace"><header className="one-on-ones-heading"><span className="one-on-ones-heading-icon"><Users size={25} aria-hidden="true"/></span><div><h1>{t("allMeetingsUI.title")}</h1><p>{t("allMeetingsUI.subtitle")}</p></div><Link className="meeting-request-button" to="/one-on-ones/new"><Plus size={16} aria-hidden="true"/>{t("allMeetingsUI.new")}</Link></header>
+  <section className="meetings-section" aria-labelledby="am-list-title"><div className="am-toolbar"><form role="search" onSubmit={event=>{event.preventDefault();update("search",input.trim());}}><label className="am-search"><Search size={17} aria-hidden="true"/><input name="meeting-search" type="search" autoComplete="off" aria-label={t("allMeetingsUI.search")} placeholder={t("allMeetingsUI.searchPlaceholder")} value={input} onChange={event=>setInput(event.target.value)}/><button type="submit">{t("myGoals.searchAction")}</button></label></form><label>{t("common.status")}<select aria-label={t("common.status")} value={status} onChange={event=>update("status",event.target.value)}><option value="">{t("allMeetingsUI.allStatuses")}</option>{statuses.filter(Boolean).map(value=><option value={value} key={value}>{t(`allMeetingsUI.status.${value}`)}</option>)}</select></label><label>{t("allMeetingsUI.sort")}<select aria-label={t("allMeetingsUI.sort")} value={sortValue} onChange={event=>update("sort",event.target.value)}>{sorts.map((value,index)=><option key={value} value={value}>{t(`allMeetingsUI.sortOptions.${index}`)}</option>)}</select></label></div>
+   <div className="am-list-title"><h2 id="am-list-title">{t("allMeetingsUI.listTitle")}</h2><span role="status">{query.isPending?t("common.loading"):!query.isError && t("allMeetingsUI.count",{count:query.data?.total ?? 0})}</span></div>
+   {query.isPending?<div className="am-state" role="status"><Loader2 className="animate-spin" aria-hidden="true"/>{t("common.loading")}</div>:query.isError?<div className="am-state" role="alert"><h3>{t("allMeetingsUI.loadError")}</h3><p>{t("allMeetingsUI.retryHelp")}</p><button disabled={query.isFetching} onClick={()=>void query.refetch()}>{t("myReviews.retry")}</button></div>:!query.data.data.length?<div className="am-state"><Calendar size={29} aria-hidden="true"/><h3>{t(filtered?"allMeetingsUI.filteredEmpty":"allMeetingsUI.empty")}</h3><p>{t(filtered?"allMeetingsUI.filterHelp":"allMeetingsUI.emptyHelp")}</p>{filtered?<button onClick={clear}>{t("myGoals.clearFilters")}</button>:<Link to="/one-on-ones/new">{t("allMeetingsUI.new")}</Link>}</div>:<div className="meeting-list">{query.data.data.map(meeting=><MeetingRow key={meeting.id} meeting={meeting}/>)}</div>}
+   {filtered && query.isSuccess && query.data.data.length>0 && <div className="am-clear"><button onClick={clear}>{t("myGoals.clearFilters")}</button></div>}
+   {query.isSuccess && query.data.totalPages>1 && <nav className="meetings-pagination am-pagination" aria-label={t("allMeetingsUI.title")}><span>{t("myReviews.pageSummary",{page,total:query.data.totalPages})}</span><div><button disabled={page<=1 || query.isFetching} onClick={()=>update("page",String(page-1))}>{t("myReviews.previous")}</button><button disabled={page>=query.data.totalPages || query.isFetching} onClick={()=>update("page",String(page+1))}>{t("myReviews.next")}</button></div></nav>}
+  </section>
+ </div>;
 }
