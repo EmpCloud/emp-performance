@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useAuthStore } from "@/lib/auth-store";
+import "./skills-gap.css";
 import { useQuery } from "@tanstack/react-query";
 import {
   Loader2,
@@ -6,19 +8,11 @@ import {
   TrendingUp,
   Minus,
   Lightbulb,
+  Target,
+  RefreshCw,
   Users,
   User,
 } from "lucide-react";
-import {
-  RadarChart,
-  Radar,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-} from "recharts";
 import { apiGet } from "@/api/client";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -39,15 +33,15 @@ const STATUS_COLORS: Record<string, string> = {
 function GapBar({ current, required }: { current: number; required: number }) {
   const { t } = useTranslation();
   const max = 5;
-  const currentPct = (current / max) * 100;
-  const requiredPct = (required / max) * 100;
+  const currentPct = Math.max(0,Math.min(100,(current / max) * 100));
+  const requiredPct = Math.max(0,Math.min(100,(required / max) * 100));
   const hasGap = current < required;
 
   return (
-    <div className="relative h-4 w-full rounded-full bg-gray-100">
+    <div className="sg-gap-bar relative h-4 w-full rounded-full bg-gray-100" role="img" aria-label={`Current ${current} out of 5; required ${required} out of 5`}>
       <div
         className={cn(
-          "absolute left-0 top-0 h-full rounded-full transition-all",
+          "absolute left-0 top-0 h-full rounded-full",
           hasGap ? "bg-red-400" : "bg-green-400",
         )}
         style={{ width: `${currentPct}%` }}
@@ -63,12 +57,11 @@ function GapBar({ current, required }: { current: number; required: number }) {
 
 function IndividualView({ employeeId }: { employeeId: string }) {
   const { t } = useTranslation();
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["skills-gap", employeeId],
-    queryFn: () =>
-      apiGet<SkillsGapResult & { recommendations: LearningRecommendation[] }>(
-        `/analytics/skills-gap/${employeeId}`,
-      ),
+  const user = useAuthStore(state => state.user);
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: ["skills-gap", user?.empcloudOrgId, user?.empcloudUserId, employeeId],
+    queryFn: async () => { const result = await apiGet<SkillsGapResult & { recommendations: LearningRecommendation[] }>(`/analytics/skills-gap/${encodeURIComponent(employeeId)}`); if (!result.success || !result.data) throw new Error("Skills unavailable"); return result; },
+    retry: 1,
     enabled: !!employeeId,
   });
 
@@ -76,7 +69,7 @@ function IndividualView({ employeeId }: { employeeId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-12">
+      <div className="flex justify-center py-12" role="status" aria-label={t("common.loading")}>
         <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
       </div>
     );
@@ -84,8 +77,8 @@ function IndividualView({ employeeId }: { employeeId: string }) {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-        <p className="text-sm text-red-600">{t("skillsGapAnalytics.loadError")}</p>
+      <div className="sg-error" role="alert">
+        <p>{t("skillsGapAnalytics.loadError")}</p><button disabled={isFetching} onClick={() => void refetch()}><RefreshCw size={14} aria-hidden="true"/>{t("myReviews.retry")}</button>
       </div>
     );
   }
@@ -100,100 +93,31 @@ function IndividualView({ employeeId }: { employeeId: string }) {
     );
   }
 
-  // Radar chart data
-  const radarData = result.competencies.map((c) => ({
-    competency: c.name.length > 15 ? c.name.slice(0, 15) + "..." : c.name,
-    current: c.currentRating,
-    required: c.requiredRating,
-  }));
-
+  const comparison = [...result.competencies].sort((a,b) => b.gap-a.gap).slice(0,8);
   return (
-    <div className="space-y-6">
-      {/* Readiness Card */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-gray-500">{t("skillsGapAnalytics.overallReadiness")}</p>
-            <p className="text-3xl font-bold text-gray-900">{result.overallReadiness}%</p>
-          </div>
-          <div
-            className={cn(
-              "flex h-14 w-14 items-center justify-center rounded-full text-xl font-bold",
-              result.overallReadiness >= 75
-                ? "bg-green-100 text-green-700"
-                : result.overallReadiness >= 50
-                  ? "bg-amber-100 text-amber-700"
-                  : "bg-red-100 text-red-700",
-            )}
-          >
-            {result.overallReadiness >= 75 ? (
-              <TrendingUp className="h-7 w-7" />
-            ) : result.overallReadiness >= 50 ? (
-              <Minus className="h-7 w-7" />
-            ) : (
-              <TrendingDown className="h-7 w-7" />
-            )}
-          </div>
-        </div>
-        <p className="mt-2 text-sm text-gray-500">
-          {result.competencies.filter((c) => c.status === "gap").length} competencies need development out of{" "}
-          {result.competencies.length} total.
-        </p>
-      </div>
-
-      {/* Radar Chart */}
-      {radarData.length > 2 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">{t("mySkillsGap.skillsRadar")}</h2>
-          <p className="mt-1 text-sm text-gray-500">{t("mySkillsGap.skillsRadarSubtitle")}</p>
-          <div className="mt-4 h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={radarData}>
-                <PolarGrid />
-                <PolarAngleAxis dataKey="competency" tick={{ fontSize: 11 }} />
-                <PolarRadiusAxis domain={[0, 5]} tick={{ fontSize: 10 }} />
-                <Radar
-                  name={t("mySkillsGap.current")}
-                  dataKey="current"
-                  stroke="#6366f1"
-                  fill="#6366f1"
-                  fillOpacity={0.3}
-                />
-                <Radar
-                  name={t("mySkillsGap.required")}
-                  dataKey="required"
-                  stroke="#ef4444"
-                  fill="#ef4444"
-                  fillOpacity={0.1}
-                />
-                <Legend />
-                <Tooltip />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-
+    <div className="sg-results">
+      <section className="sg-summary" aria-label="Skills overview"><div className="sg-summary-card"><span className="sg-summary-icon" aria-hidden="true"><Target size={23}/></span><div><p>{t("skillsGapAnalytics.overallReadiness")}</p><strong>{result.overallReadiness}%</strong></div></div><div className="sg-summary-card"><span className="sg-summary-icon amber" aria-hidden="true"><TrendingDown size={23}/></span><div><p>{t("skillsGapUI.needsDevelopment")}</p><strong>{result.competencies.filter(c => c.status === "gap").length}<small> / {result.competencies.length}</small></strong></div></div><div className="sg-summary-card"><span className="sg-summary-icon" aria-hidden="true"><TrendingUp size={23}/></span><div><p>{t("skillsGapUI.meetsTarget")}</p><strong>{result.competencies.filter(c => c.status !== "gap").length}<small> / {result.competencies.length}</small></strong></div></div></section>
+      <section className="sg-panel" aria-labelledby="sg-comparison-heading"><header className="sg-panel-heading"><div><h2 id="sg-comparison-heading">{t("skillsGapUI.comparison")}</h2><p>{t("skillsGapUI.comparisonHelp",{count:comparison.length,total:result.competencies.length})}</p></div><span className="sg-legend"><i aria-hidden="true"/>{t("mySkillsGap.current")}<b aria-hidden="true"/>{t("mySkillsGap.required")}</span></header><ul className="sg-comparison">{comparison.map(comp => <li key={comp.competency_id}><div><strong>{comp.name}</strong><span>{comp.currentRating} / {comp.requiredRating}</span></div><GapBar current={comp.currentRating} required={comp.requiredRating}/></li>)}</ul></section>
       {/* Gap Table */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="sg-panel sg-table-panel">
         <div className="p-5 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">{t("skillsGapAnalytics.gapDetails")}</h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="sg-table-scroll" tabIndex={0} role="region" aria-label={t("skillsGapAnalytics.gapDetails")}>
           <table className="w-full text-sm">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-gray-500">{t("mySkillsGap.competency")}</th>
-                <th className="px-4 py-3 text-left font-medium text-gray-500">{t("skillsGapAnalytics.category")}</th>
-                <th className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.current")}</th>
-                <th className="px-4 py-3 text-left font-medium text-gray-500 w-40">{t("mySkillsGap.progress")}</th>
-                <th className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.required")}</th>
-                <th className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.gap")}</th>
-                <th className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.statusLabel")}</th>
+                <th scope="col" className="px-4 py-3 text-left font-medium text-gray-500">{t("mySkillsGap.competency")}</th>
+                <th scope="col" className="px-4 py-3 text-left font-medium text-gray-500">{t("skillsGapAnalytics.category")}</th>
+                <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.current")}</th>
+                <th scope="col" className="px-4 py-3 text-left font-medium text-gray-500 w-40">{t("mySkillsGap.progress")}</th>
+                <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.required")}</th>
+                <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.gap")}</th>
+                <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">{t("mySkillsGap.statusLabel")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {result.competencies
+              {[...result.competencies]
                 .sort((a, b) => b.gap - a.gap)
                 .map((comp) => (
                   <tr key={comp.competency_id} className="hover:bg-gray-50">
@@ -221,7 +145,7 @@ function IndividualView({ employeeId }: { employeeId: string }) {
 
       {/* Learning Recommendations */}
       {result.recommendations && result.recommendations.length > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="sg-panel sg-padded-panel">
           <div className="flex items-center gap-2 mb-4">
             <Lightbulb className="h-5 w-5 text-amber-500" />
             <h2 className="text-lg font-semibold text-gray-900">{t("mySkillsGap.recommendedLearning")}</h2>
@@ -258,125 +182,66 @@ interface OrgDepartment {
 
 export function SkillsGapPage() {
   const { t } = useTranslation();
-  const [employeeId, setEmployeeId] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
-  const [viewMode, setViewMode] = useState<"individual" | "department">("individual");
+  const user = useAuthStore(state => state.user);
+  const [params,setParams] = useSearchParams();
+  const employeeId = params.get("employeeId") || "";
+  const departmentId = params.get("department") || "";
+  const viewMode = params.get("mode") === "department" ? "department" : "individual";
+  const update = (key:string,value:string) => { const next = new URLSearchParams(window.location.search);value?next.set(key,value):next.delete(key);setParams(next); };
+  const setEmployeeId = (value:string) => update("employeeId",value);
+  const setDepartmentId = (value:string) => update("department",value);
+  const setViewMode = (value:string) => update("mode",value);
 
-  const { data: usersData } = useQuery({
-    queryKey: ["users", "list"],
-    queryFn: () => apiGet<OrgUser[]>("/users"),
+
+  const usersQuery = useQuery({
+    queryKey: ["users", "skills-analytics", user?.empcloudOrgId],
+    queryFn: async () => { const result=await apiGet<OrgUser[]>("/users");if(!result.success||!result.data)throw new Error("Directory unavailable");return result; },retry:1,
   });
-  const orgUsers: OrgUser[] = usersData?.data ?? [];
+  const orgUsers: OrgUser[] = usersQuery.data?.data ?? [];
 
-  const { data: departmentsData } = useQuery({
-    queryKey: ["users", "departments"],
-    queryFn: () => apiGet<OrgDepartment[]>("/users/departments"),
+  const departmentsQuery = useQuery({
+    queryKey: ["users", "departments", user?.empcloudOrgId],
+    queryFn: async () => { const result=await apiGet<OrgDepartment[]>("/users/departments");if(!result.success||!result.data)throw new Error("Departments unavailable");return result; },retry:1,
   });
-  const departments: OrgDepartment[] = departmentsData?.data ?? [];
+  const departments: OrgDepartment[] = departmentsQuery.data?.data ?? [];
 
-  const { data: deptData, isLoading: deptLoading } = useQuery({
-    queryKey: ["skills-gap-dept", departmentId],
-    queryFn: () =>
-      apiGet<any>(`/analytics/skills-gap/department/${encodeURIComponent(departmentId)}`),
+  const { data: deptData, isLoading: deptLoading, isError: deptError, refetch: retryDepartment, isFetching: deptFetching } = useQuery({
+    queryKey: ["skills-gap-dept", user?.empcloudOrgId, user?.empcloudUserId, departmentId],
+    queryFn: async () => { const result=await apiGet<any>(`/analytics/skills-gap/department/${encodeURIComponent(departmentId)}`);if(!result.success||!result.data)throw new Error("Department unavailable");return result; },retry:1,
     enabled: viewMode === "department" && !!departmentId,
   });
 
   const deptResult = deptData?.data;
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t("skillsGapAnalytics.title")}</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("skillsGapAnalytics.subtitle")}
-          </p>
-        </div>
-      </div>
-
-      {/* View Mode Toggle */}
-      <div className="mt-4 flex items-center gap-4">
-        <div className="flex rounded-lg border border-gray-300 bg-white">
-          <button
-            onClick={() => setViewMode("individual")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-l-lg px-4 py-2 text-sm font-medium transition-colors",
-              viewMode === "individual"
-                ? "bg-brand-600 text-white"
-                : "text-gray-700 hover:bg-gray-50",
-            )}
-          >
-            <User className="h-4 w-4" />
-            {t("skillsGapAnalytics.individual")}
-          </button>
-          <button
-            onClick={() => setViewMode("department")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-r-lg px-4 py-2 text-sm font-medium transition-colors",
-              viewMode === "department"
-                ? "bg-brand-600 text-white"
-                : "text-gray-700 hover:bg-gray-50",
-            )}
-          >
-            <Users className="h-4 w-4" />
-            {t("skillsGapAnalytics.department")}
-          </button>
-        </div>
-
-        {viewMode === "individual" ? (
-          <div className="flex items-center gap-2">
-            <select
-              value={employeeId}
-              onChange={(e) => setEmployeeId(e.target.value)}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 w-72"
-            >
-              <option value="">— Select an employee —</option>
-              {orgUsers.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.full_name} ({u.email})
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <select
-              value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 w-64"
-            >
-              <option value="">— Select a department —</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.name}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
+    <div className="skills-gap-workspace">
+      <header className="sg-heading"><span className="sg-heading-icon" aria-hidden="true"><Target size={25}/></span><div><h1>{t("skillsGapAnalytics.title")}</h1><p>{t("skillsGapAnalytics.subtitle")}</p></div></header>
+      <section className="sg-panel sg-toolbar" aria-label={t("skillsGapUI.selection")}><div className="sg-mode"><span>{t("skillsGapUI.view")}</span><div role="group" aria-label={t("skillsGapUI.view")}><button aria-pressed={viewMode === "individual"} onClick={() => setViewMode("individual")}><User size={15} aria-hidden="true"/>{t("skillsGapAnalytics.individual")}</button><button aria-pressed={viewMode === "department"} onClick={() => setViewMode("department")}><Users size={15} aria-hidden="true"/>{t("skillsGapAnalytics.department")}</button></div></div>
+        <div className="sg-picker"><label htmlFor="skills-subject">{t(viewMode === "individual" ? "skillsGapUI.employee" : "skillsGapAnalytics.department")}</label>{viewMode === "individual" ? <select id="skills-subject" name="employeeId" value={employeeId} disabled={usersQuery.isLoading || usersQuery.isError} onChange={event => setEmployeeId(event.target.value)}><option value="">{t("skillsGapUI.chooseEmployee")}</option>{orgUsers.map(person => <option key={person.id} value={person.id}>{person.full_name}</option>)}</select> : <select id="skills-subject" name="department" value={departmentId} disabled={departmentsQuery.isLoading || departmentsQuery.isError} onChange={event => setDepartmentId(event.target.value)}><option value="">{t("skillsGapUI.chooseDepartment")}</option>{departments.map(department => <option key={department.id} value={department.name}>{department.name}</option>)}</select>}</div>
+      </section>
+      {((viewMode === "individual" && usersQuery.isError) || (viewMode === "department" && departmentsQuery.isError)) && <div className="sg-error" role="alert"><p>{t("skillsGapUI.directoryError")}</p><button onClick={() => void (viewMode === "individual" ? usersQuery.refetch() : departmentsQuery.refetch())}><RefreshCw size={14} aria-hidden="true"/>{t("myReviews.retry")}</button></div>}
       {/* Content */}
-      <div className="mt-6">
+      <div className="sg-content">
         {viewMode === "individual" ? (
           employeeId ? (
             <IndividualView employeeId={employeeId} />
           ) : (
             <EmptyState
               icon={User}
-              title={t("skillsGapAnalytics.pickEmployee")}
+              title={t("skillsGapUI.chooseEmployee")}
+              description={t("skillsGapAnalytics.pickEmployee")}
               className=""
             />
           )
         ) : departmentId ? (
           deptLoading ? (
-            <div className="flex justify-center py-12">
+            <div className="flex justify-center py-12" role="status" aria-label={t("common.loading")}>
               <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
             </div>
-          ) : deptResult ? (
-            <div className="space-y-6">
+          ) : deptError ? (<div className="sg-error" role="alert"><p>{t("skillsGapAnalytics.loadError")}</p><button disabled={deptFetching} onClick={() => void retryDepartment()}><RefreshCw size={14} aria-hidden="true"/>{t("myReviews.retry")}</button></div>) : deptResult && (deptResult.employees.length > 0 || deptResult.aggregatedGaps.length > 0) ? (
+            <div className="sg-results">
               {/* Department Summary */}
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="sg-panel sg-padded-panel">
                 <h2 className="text-lg font-semibold text-gray-900">
                   {t("skillsGapAnalytics.department")}: {deptResult.department}
                 </h2>
@@ -398,38 +263,38 @@ export function SkillsGapPage() {
 
               {/* Department Heatmap */}
               {deptResult.aggregatedGaps.length > 0 && (
-                <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+                <div className="sg-panel sg-table-panel">
                   <div className="p-5 border-b border-gray-100">
                     <h2 className="text-lg font-semibold text-gray-900">
-                      {t("skillsGapAnalytics.department")} Skills Heatmap
+                      {t("skillsGapAnalytics.heatmap")}
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
                       {t("skillsGapAnalytics.heatmapSubtitle")}
                     </p>
                   </div>
-                  <div className="overflow-x-auto">
+                  <div className="sg-table-scroll" tabIndex={0} role="region" aria-label={t("skillsGapAnalytics.gapDetails")}>
                     <table className="w-full text-sm">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-4 py-3 text-left font-medium text-gray-500">
+                          <th scope="col" className="px-4 py-3 text-left font-medium text-gray-500">
                             Competency
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-gray-500">
+                          <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
                             {t("skillsGapAnalytics.avgCurrent")}
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-gray-500">
+                          <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
                             {t("skillsGapAnalytics.avgRequired")}
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-gray-500">
+                          <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
                             {t("skillsGapAnalytics.avgGap")}
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-gray-500">
+                          <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
                             Status
                           </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
-                        {deptResult.aggregatedGaps
+                        {[...deptResult.aggregatedGaps]
                           .sort((a: CompetencyGap, b: CompetencyGap) => b.gap - a.gap)
                           .map((gap: CompetencyGap) => (
                             <tr key={gap.competency_id} className="hover:bg-gray-50">
@@ -469,7 +334,7 @@ export function SkillsGapPage() {
 
               {/* Per-employee readiness */}
               {deptResult.employees.length > 0 && (
-                <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div className="sg-panel sg-padded-panel">
                   <h2 className="text-lg font-semibold text-gray-900">
                     {t("skillsGapAnalytics.employeeReadiness")}
                   </h2>
@@ -480,10 +345,10 @@ export function SkillsGapPage() {
                         className="flex items-center gap-3 rounded-lg border border-gray-100 p-3"
                       >
                         <span className="text-sm font-medium text-gray-900 w-32">
-                          {t("skillsGapAnalytics.employeeNumber", { id: emp.employee_id })}
+                          {orgUsers.find(person => person.id === emp.employee_id)?.full_name || t("skillsGapAnalytics.employeeNumber", { id: emp.employee_id })}
                         </span>
                         <div className="flex-1">
-                          <div className="h-3 w-full rounded-full bg-gray-200">
+                          <div className="h-3 w-full rounded-full bg-gray-200" role="progressbar" aria-label={orgUsers.find(person => person.id === emp.employee_id)?.full_name || t("skillsGapAnalytics.employeeNumber",{id:emp.employee_id})} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,emp.overallReadiness))}>
                             <div
                               className={cn(
                                 "h-3 rounded-full transition-all",
@@ -493,7 +358,7 @@ export function SkillsGapPage() {
                                     ? "bg-amber-500"
                                     : "bg-red-500",
                               )}
-                              style={{ width: `${emp.overallReadiness}%` }}
+                              style={{ width: `${Math.max(0,Math.min(100,emp.overallReadiness))}%` }}
                             />
                           </div>
                         </div>
@@ -516,7 +381,8 @@ export function SkillsGapPage() {
         ) : (
           <EmptyState
             icon={Users}
-            title={t("skillsGapAnalytics.pickDepartment")}
+            title={t("skillsGapUI.chooseDepartment")}
+            description={t("skillsGapAnalytics.pickDepartment")}
             className=""
           />
         )}

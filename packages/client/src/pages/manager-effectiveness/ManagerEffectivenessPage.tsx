@@ -1,343 +1,45 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import {
-  Gauge,
-  Loader2,
-  Play,
-  Users,
-  TrendingUp,
-  TrendingDown,
-  ChevronDown,
-  ArrowUpRight,
-} from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
-import toast from "react-hot-toast";
-import { apiGet, apiPost } from "@/api/client";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Pagination } from "@/components/Pagination";
-import type { PaginatedResponse } from "@emp-performance/shared";
-import { useTranslation } from "react-i18next";
+import {useEffect} from "react";
+import {useQuery,useMutation,useQueryClient} from "@tanstack/react-query";
+import {Link,useSearchParams} from "react-router-dom";
+import {Gauge,Loader2,Play,Users,TrendingUp,TrendingDown,ArrowUpRight,RefreshCw} from "lucide-react";
+import {apiGet,apiPost} from "@/api/client";
+import {useAuthStore} from "@/lib/auth-store";
+import {useTranslation} from "react-i18next";
+import type {PaginatedResponse} from "@emp-performance/shared";
+import "./manager-effectiveness.css";
 
-interface ManagerScore {
-  id: string;
-  manager_user_id: number;
-  manager_name?: string;
-  department?: string | null;
-  period: string;
-  overall_score: number | null;
-  team_performance_score: number | null;
-  review_quality_score: number | null;
-  engagement_score: number | null;
-  team_size: number;
-}
-
-interface DashboardStats {
-  org_average: number | null;
-  top_performers: ManagerScore[];
-  bottom_performers: ManagerScore[];
-  total_managers: number;
-  period: string;
-  score_distribution: Record<string, number>;
-}
-
-// Build the list of recent quarters for the period picker.
-function buildPeriods(): string[] {
-  const periods: string[] = [];
-  const now = new Date();
-  let year = now.getFullYear();
-  let quarter = Math.floor(now.getMonth() / 3) + 1;
-  for (let i = 0; i < 8; i++) {
-    periods.push(`${year}-Q${quarter}`);
-    quarter -= 1;
-    if (quarter < 1) {
-      quarter = 4;
-      year -= 1;
-    }
-  }
-  return periods;
-}
-
-function scoreColor(score: number | null): string {
-  if (score == null) return "bg-gray-100 text-gray-500";
-  if (score >= 80) return "bg-green-100 text-green-700";
-  if (score >= 60) return "bg-blue-100 text-blue-700";
-  if (score >= 40) return "bg-amber-100 text-amber-700";
-  return "bg-red-100 text-red-700";
-}
-
-export function ManagerEffectivenessPage() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const PERIODS = buildPeriods();
-  const [period, setPeriod] = useState<string>(PERIODS[0]);
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState("overall_score");
-
-  const { data: dashboardData, isLoading: dashboardLoading } = useQuery({
-    queryKey: ["me-dashboard"],
-    queryFn: () => apiGet<DashboardStats>("/manager-effectiveness/dashboard"),
-  });
-  const dashboard = dashboardData?.data;
-
-  const { data: listData, isLoading: listLoading } = useQuery({
-    queryKey: ["me-list", period, page, sort],
-    queryFn: () =>
-      apiGet<PaginatedResponse<ManagerScore>>("/manager-effectiveness", {
-        period,
-        page,
-        perPage: 20,
-        sort,
-        order: "desc",
-      }),
-    enabled: !!period,
-  });
-
-  const scores = listData?.data?.data ?? [];
-  const pager = listData?.data;
-
-  const calculateAll = useMutation({
-    mutationFn: () => apiPost("/manager-effectiveness/calculate-all", { period }),
-    onSuccess: (res: any) => {
-      const r = res?.data ?? {};
-      toast.success(t("managerEffectiveness.calculated", { count: r.calculated ?? 0, errors: r.errors ?? 0 }));
-      queryClient.invalidateQueries({ queryKey: ["me-list"] });
-      queryClient.invalidateQueries({ queryKey: ["me-dashboard"] });
-    },
-    onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || t("managerEffectiveness.calculationFailed")),
-  });
-
-  const distData = dashboard
-    ? Object.entries(dashboard.score_distribution).map(([bucket, count]) => ({
-        bucket,
-        count,
-      }))
-    : [];
-
-  return (
-    <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
-            <Gauge className="h-7 w-7 text-brand-600" />
-            {t("managerEffectiveness.title")}
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("managerEffectiveness.subtitle")}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <select
-              value={period}
-              onChange={(e) => {
-                setPeriod(e.target.value);
-                setPage(1);
-              }}
-              className="appearance-none rounded-lg border border-gray-300 bg-white px-4 py-2 pr-10 text-sm font-medium text-gray-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            >
-              {PERIODS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
-          <button
-            onClick={() => calculateAll.mutate()}
-            disabled={calculateAll.isPending}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            {calculateAll.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Play className="h-4 w-4" />
-            )}
-            {t("managerEffectiveness.calculateAll")}
-          </button>
-        </div>
-      </div>
-
-      {/* Dashboard cards */}
-      {dashboardLoading ? (
-        <div className="mt-6 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-        </div>
-      ) : (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-gray-500">{t("managerEffectiveness.orgAverage")}</p>
-            <p className="mt-1 text-3xl font-bold text-gray-900">
-              {dashboard?.org_average != null ? dashboard.org_average.toFixed(1) : "—"}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">{t("managerEffectiveness.latest", { period: dashboard?.period || t("managerEffectiveness.notAvailable") })}</p>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-gray-500">{t("managerEffectiveness.managersScored")}</p>
-            <p className="mt-1 text-3xl font-bold text-gray-900">{dashboard?.total_managers ?? 0}</p>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <p className="mb-2 text-sm font-medium text-gray-500">{t("managerEffectiveness.scoreDistribution")}</p>
-            <div className="h-20">
-              {distData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={distData}>
-                    <Bar dataKey="count" fill="#6366f1" radius={[3, 3, 0, 0]} />
-                    <XAxis dataKey="bucket" tick={{ fontSize: 9 }} />
-                    <Tooltip />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <p className="text-xs text-gray-400">{t("managerEffectiveness.noData")}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Top / bottom performers */}
-      {dashboard && (dashboard.top_performers.length > 0 || dashboard.bottom_performers.length > 0) && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-              <TrendingUp className="h-4 w-4 text-green-600" />
-              {t("managerEffectiveness.topPerformers")}
-            </h3>
-            <ul className="mt-3 space-y-2">
-              {dashboard.top_performers.map((s) => (
-                <li key={s.id} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-700">{s.manager_name || t("managerEffectiveness.managerName", { id: s.manager_user_id })}</span>
-                  <StatusBadge colorClass={scoreColor(s.overall_score)} className="px-2">
-                    {s.overall_score?.toFixed(1) ?? "—"}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-              <TrendingDown className="h-4 w-4 text-red-600" />
-              {t("managerEffectiveness.needsSupport")}
-            </h3>
-            <ul className="mt-3 space-y-2">
-              {dashboard.bottom_performers.map((s) => (
-                <li key={s.id} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-700">{s.manager_name || t("managerEffectiveness.managerName", { id: s.manager_user_id })}</span>
-                  <StatusBadge colorClass={scoreColor(s.overall_score)} className="px-2">
-                    {s.overall_score?.toFixed(1) ?? "—"}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      {/* Scores table */}
-      <div className="mt-8 rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <h2 className="text-lg font-semibold text-gray-900">Manager Scores — {period}</h2>
-          <div className="relative">
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
-              }}
-              className="appearance-none rounded-lg border border-gray-300 bg-white px-3 py-1.5 pr-8 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-none"
-            >
-              <option value="overall_score">{t("managerEffectiveness.sortOverall")}</option>
-              <option value="team_performance_score">{t("managerEffectiveness.sortTeamPerformance")}</option>
-              <option value="review_quality_score">{t("managerEffectiveness.sortReviewQuality")}</option>
-              <option value="engagement_score">{t("managerEffectiveness.sortEngagement")}</option>
-              <option value="team_size">{t("managerEffectiveness.sortTeamSize")}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-          </div>
-        </div>
-
-        {listLoading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
-          </div>
-        ) : scores.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center text-gray-400">
-            <Users className="h-10 w-10" />
-            <p className="mt-2 text-sm">{t("managerEffectiveness.emptyScores", { period })}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase text-gray-500">
-                  <th className="px-6 py-3">{t("managerEffectiveness.manager")}</th>
-                  <th className="px-6 py-3">{t("managerEffectiveness.team")}</th>
-                  <th className="px-6 py-3">{t("managerEffectiveness.overall")}</th>
-                  <th className="px-6 py-3">{t("managerEffectiveness.teamPerformance")}</th>
-                  <th className="px-6 py-3">{t("managerEffectiveness.reviewQuality")}</th>
-                  <th className="px-6 py-3">{t("managerEffectiveness.engagement")}</th>
-                  <th className="px-6 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {scores.map((s) => (
-                  <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="px-6 py-3">
-                      <p className="text-sm font-medium text-gray-900">
-                        {s.manager_name || t("managerEffectiveness.managerName", { id: s.manager_user_id })}
-                      </p>
-                      {s.department && <p className="text-xs text-gray-400">{s.department}</p>}
-                    </td>
-                    <td className="px-6 py-3 text-sm text-gray-600">{s.team_size}</td>
-                    <td className="px-6 py-3">
-                      <StatusBadge colorClass={scoreColor(s.overall_score)} className="font-semibold">
-                        {s.overall_score?.toFixed(1) ?? "—"}
-                      </StatusBadge>
-                    </td>
-                    <td className="px-6 py-3 text-sm text-gray-600">
-                      {s.team_performance_score?.toFixed(0) ?? "—"}
-                    </td>
-                    <td className="px-6 py-3 text-sm text-gray-600">
-                      {s.review_quality_score?.toFixed(0) ?? "—"}
-                    </td>
-                    <td className="px-6 py-3 text-sm text-gray-600">
-                      {s.engagement_score?.toFixed(0) ?? "—"}
-                    </td>
-                    <td className="px-6 py-3">
-                      <Link
-                        to={`/manager-effectiveness/${s.manager_user_id}?period=${s.period}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
-                      >
-                        {t("managerEffectiveness.detail")} <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {pager && (
-          <Pagination
-            page={pager.page}
-            totalPages={pager.totalPages}
-            total={pager.total}
-            onPageChange={setPage}
-            className="border-t border-gray-100 px-6 py-3"
-          />
-        )}
-      </div>
-    </div>
-  );
+interface ManagerScore {id:string;manager_user_id:number;manager_name?:string;department?:string|null;period:string;overall_score:number|null;team_performance_score:number|null;review_quality_score:number|null;engagement_score:number|null;team_size:number;}
+interface DashboardStats {org_average:number|null;top_performers:ManagerScore[];bottom_performers:ManagerScore[];total_managers:number;period:string;score_distribution:Record<string,number>;}
+function buildPeriods(){const result:string[]=[];const now=new Date();let year=now.getFullYear();let quarter=Math.floor(now.getMonth()/3)+1;for(let n=0;n<8;n++){result.push(`${year}-Q${quarter}`);if(--quarter<1){quarter=4;year--;}}return result;}
+const sorts=["overall_score","team_performance_score","review_quality_score","engagement_score","team_size"];
+const sortKeys=["sortOverall","sortTeamPerformance","sortReviewQuality","sortEngagement","sortTeamSize"];
+function tone(value:number|null){return value==null?"neutral":Number(value)>=80?"green":Number(value)>=60?"blue":Number(value)>=40?"amber":"rose";}
+export function ManagerEffectivenessPage(){
+ const {t,i18n}=useTranslation();const user=useAuthStore(state=>state.user);const cache=useQueryClient();const [params,setParams]=useSearchParams();const recent=buildPeriods();const rawPeriod=params.get("period")||"";const period=/^\d{4}-Q[1-4]$/.test(rawPeriod)?rawPeriod:recent[0];const sort=sorts.includes(params.get("sort")||"")?params.get("sort")!:sorts[0];const rawPage=Number(params.get("page")||1);const page=Number.isSafeInteger(rawPage)&&rawPage>0?rawPage:1;
+ const update=(key:string,value:string,replace=false)=>{const next=new URLSearchParams(window.location.search);value?next.set(key,value):next.delete(key);if(key!=="page")next.delete("page");setParams(next,{replace});};
+ const format=new Intl.NumberFormat(i18n.resolvedLanguage,{minimumFractionDigits:1,maximumFractionDigits:1});const integer=new Intl.NumberFormat(i18n.resolvedLanguage);
+ const score=(value:number|null)=>value==null?"\u2014":format.format(Number(value));const name=(value:ManagerScore)=>value.manager_name||t("managerEffectiveness.managerName",{id:value.manager_user_id});
+ const dashboard=useQuery({queryKey:["me-dashboard",user?.empcloudOrgId,user?.empcloudUserId],queryFn:async()=>{const result=await apiGet<DashboardStats>("/manager-effectiveness/dashboard");if(!result.success||!result.data)throw new Error("Overview unavailable");return result.data;},retry:1});
+ const list=useQuery({queryKey:["me-list",user?.empcloudOrgId,user?.empcloudUserId,period,page,sort],queryFn:async()=>{const result=await apiGet<PaginatedResponse<ManagerScore>>("/manager-effectiveness",{period,page,perPage:20,sort,order:"desc"});if(!result.success||!result.data)throw new Error("Scores unavailable");return result.data;},retry:1});
+ useEffect(()=>{if(!list.isSuccess||list.isFetching)return;const last=Math.max(1,list.data.totalPages);if(page>last)update("page",String(last),true);},[list.data,list.isSuccess,list.isFetching,page]);
+ const calculate=useMutation({mutationFn:async(selectedPeriod:string)=>{const result=await apiPost<{calculated:number;errors:number}>("/manager-effectiveness/calculate-all",{period:selectedPeriod});if(!result.success||!result.data)throw new Error("Calculation failed");return result.data;},onSuccess:()=>{void cache.invalidateQueries({queryKey:["me-list"]});void cache.invalidateQueries({queryKey:["me-dashboard"]});}});
+ const periods=[...new Set([...recent,period,...(dashboard.data?.period?[dashboard.data.period]:[])])].sort().reverse();
+ const retry=(action:()=>unknown,busy:boolean)=><button className="me-secondary" disabled={busy} onClick={()=>void action()}><RefreshCw size={14} aria-hidden="true"/>{t("myReviews.retry")}</button>;
+ const error=(action:()=>unknown,busy:boolean)=><div className="me-state" role="alert"><h3>{t("managerUI.loadError")}</h3><p>{t("managerUI.retryHelp")}</p>{retry(action,busy)}</div>;
+ const loading=<div className="me-state" role="status"><Loader2 className="animate-spin" aria-hidden="true"/>{t("common.loading")}</div>;
+ const rankings=(values:ManagerScore[],high:boolean)=><section className="me-panel me-rank"><header className="me-panel-heading"><h2>{high?<TrendingUp size={17} aria-hidden="true"/>:<TrendingDown size={17} aria-hidden="true"/>}{t(high?"managerUI.highest":"managerUI.lowest")}</h2><span>{dashboard.data?.period}</span></header><ul>{values.map(value=><li key={value.id}><Link to={`/manager-effectiveness/${value.manager_user_id}?period=${encodeURIComponent(value.period)}`}><span className="me-avatar" aria-hidden="true">{name(value).split(" ").map(word=>word[0]).slice(0,2).join("")}</span><span>{name(value)}</span><span className={`me-score ${tone(value.overall_score)}`}>{score(value.overall_score)}</span><ArrowUpRight size={14} aria-hidden="true"/></Link></li>)}</ul></section>;
+ return <div className="manager-workspace">
+  <header className="me-heading"><span className="me-heading-icon" aria-hidden="true"><Gauge size={25}/></span><div><h1>{t("managerEffectiveness.title")}</h1><p>{t("managerEffectiveness.subtitle")}</p></div></header>
+  <section className="me-overview" aria-labelledby="me-overview-heading"><div className="me-overview-heading"><div><h2 id="me-overview-heading">{t("managerUI.latestOverview")}</h2><p>{dashboard.isSuccess&&dashboard.data.period?t("managerUI.overviewPeriod",{period:dashboard.data.period}):t("managerUI.overviewHelp")}</p></div>{dashboard.data?.period&&dashboard.data.period!==period&&<button className="me-secondary" disabled={calculate.isPending} onClick={()=>update("period",dashboard.data!.period)}>{t("managerUI.viewLatest",{period:dashboard.data.period})}<ArrowUpRight size={14} aria-hidden="true"/></button>}</div>
+   {dashboard.isPending?loading:dashboard.isError?error(()=>dashboard.refetch(),dashboard.isFetching):<><div className="me-summary"><div className="me-panel me-stat"><span className="me-stat-icon" aria-hidden="true"><Gauge size={23}/></span><div><p>{t("managerEffectiveness.orgAverage")}</p><strong>{score(dashboard.data.org_average)}<small> / 100</small></strong><span>{dashboard.data.period||t("managerEffectiveness.noData")}</span></div></div><div className="me-panel me-stat"><span className="me-stat-icon blue" aria-hidden="true"><Users size={23}/></span><div><p>{t("managerEffectiveness.managersScored")}</p><strong>{integer.format(dashboard.data.total_managers)}</strong><span>{t("managerUI.latestPeriod")}</span></div></div><section className="me-panel me-distribution" aria-labelledby="me-dist-heading"><h3 id="me-dist-heading">{t("managerEffectiveness.scoreDistribution")}</h3>{Object.values(dashboard.data.score_distribution).some(value=>Number(value)>0)?<ul>{Object.entries(dashboard.data.score_distribution).map(([bucket,count])=><li key={bucket}><span>{bucket}</span><progress value={Number(count)} max={Math.max(1,...Object.values(dashboard.data.score_distribution).map(Number))} aria-label={t("managerUI.bucket",{bucket,count})}/><strong>{integer.format(Number(count))}</strong></li>)}</ul>:<p>{t("managerEffectiveness.noData")}</p>}</section></div>
+    {(dashboard.data.top_performers.length>0||dashboard.data.bottom_performers.length>0)&&<div className="me-rankings">{rankings(dashboard.data.top_performers,true)}{rankings(dashboard.data.bottom_performers,false)}</div>}
+   </>}
+  </section>
+  <section className="me-panel" aria-labelledby="me-scores-heading"><div className="me-toolbar"><div className="me-period"><label htmlFor="manager-period">{t("managerUI.scorePeriod")}</label><select id="manager-period" name="period" value={period} disabled={calculate.isPending} onChange={event=>{calculate.reset();update("period",event.target.value);}}>{periods.map(value=><option key={value} value={value}>{value}</option>)}</select></div><button className="me-primary" disabled={calculate.isPending} onClick={()=>calculate.mutate(period)}>{calculate.isPending?<Loader2 size={15} className="animate-spin" aria-hidden="true"/>:<Play size={15} aria-hidden="true"/>}{t("managerEffectiveness.calculateAll")}</button><div className="me-sort"><label htmlFor="manager-sort">{t("managerUI.sort")}</label><select id="manager-sort" value={sort} onChange={event=>update("sort",event.target.value)}>{sorts.map((value,index)=><option key={value} value={value}>{t(`managerEffectiveness.${sortKeys[index]}`)}</option>)}</select></div></div>
+   {calculate.isError&&<p className="me-notice error" role="alert">{t("managerUI.calculateError")}</p>}{calculate.isSuccess&&<p className={`me-notice${calculate.data.errors>0?" partial":""}`} role="status">{t("managerUI.calculated",{count:calculate.data.calculated})} {calculate.data.errors>0&&t("managerUI.failed",{count:calculate.data.errors})}</p>}
+   <div className="me-panel-heading"><div><h2 id="me-scores-heading">{t("managerEffectiveness.managerScores",{period})}</h2><p>{t("managerUI.scoreScale")}</p></div><span role="status">{list.isPending?t("common.loading"):!list.isError&&t("managerUI.count",{count:list.data?.total||0})}</span></div>
+   {list.isPending?loading:list.isError?error(()=>list.refetch(),list.isFetching):!list.data.data.length?<div className="me-state"><span className="me-state-icon" aria-hidden="true"><Users size={26}/></span><h3>{t("managerUI.emptyTitle",{period})}</h3><p>{t("managerUI.emptyHelp")}</p></div>:<div className="me-table-scroll" tabIndex={0} role="region" aria-label={t("managerEffectiveness.managerScores",{period})}><table><thead><tr>{["manager","team","overall","teamPerformance","reviewQuality","engagement","detail"].map(key=><th scope="col" key={key}>{t(`managerEffectiveness.${key}`)}</th>)}</tr></thead><tbody>{list.data.data.map(value=><tr key={value.id}><td><strong>{name(value)}</strong>{value.department&&<p>{value.department}</p>}</td><td>{integer.format(value.team_size)}</td><td><span className={`me-score ${tone(value.overall_score)}`}>{score(value.overall_score)}</span></td><td>{score(value.team_performance_score)}</td><td>{score(value.review_quality_score)}</td><td>{score(value.engagement_score)}</td><td><Link aria-label={t("managerUI.detailFor",{name:name(value)})} to={`/manager-effectiveness/${value.manager_user_id}?period=${encodeURIComponent(value.period)}`}>{t("managerEffectiveness.detail")}<ArrowUpRight size={14} aria-hidden="true"/></Link></td></tr>)}</tbody></table></div>}
+   {list.isSuccess&&list.data.totalPages>1&&<nav className="me-pagination" aria-label={t("managerUI.pagination")}><span>{t("myReviews.pageSummary",{page,total:list.data.totalPages})}</span><div><button disabled={page<=1||list.isFetching} onClick={()=>update("page",String(page-1))}>{t("myReviews.previous")}</button><button disabled={page>=list.data.totalPages||list.isFetching} onClick={()=>update("page",String(page+1))}>{t("myReviews.next")}</button></div></nav>}
+  </section>
+ </div>;
 }
