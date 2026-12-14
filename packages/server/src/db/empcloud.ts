@@ -29,6 +29,8 @@ export async function initEmpCloudDB(): Promise<Knex> {
       user: dbConfig.user,
       password: dbConfig.password,
       database: dbConfig.name,
+      // Preserve direct MySQL password authentication with mysql2 3.26+.
+      ...{ allowPublicKeyRetrieval: true },
     },
     pool: { min: 2, max: 10 },
   });

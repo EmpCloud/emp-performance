@@ -84,6 +84,8 @@ export class KnexAdapter implements IDBAdapter {
         user: config.user,
         password: config.password,
         database: config.database,
+        // Preserve direct MySQL password authentication with mysql2 3.26+.
+        ...(config.client === "mysql2" ? { allowPublicKeyRetrieval: true } : {}),
       },
       pool: config.pool || { min: 2, max: 10 },
       migrations: {
