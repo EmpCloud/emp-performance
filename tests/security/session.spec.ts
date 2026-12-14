@@ -99,8 +99,8 @@ test("renders stored letter XSS payloads as inert text", async ({ page }) => {
     total: 1, page: 1, perPage: 20, totalPages: 1,
   } } }));
   await page.goto("/my/letters");
-  await page.getByRole("button", { name: /Appraisal.*Appraisal/ }).click();
-  await expect(page.locator(".whitespace-pre-wrap")).toHaveText(payload);
-  await expect(page.locator('.whitespace-pre-wrap img, .whitespace-pre-wrap script')).toHaveCount(0);
+  await page.locator(".letter-preview-toggle").click();
+  await expect(page.locator(".letter-content")).toHaveText(payload);
+  await expect(page.locator('.letter-content img, .letter-content script')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).xssExecuted)).toBeUndefined();
 });

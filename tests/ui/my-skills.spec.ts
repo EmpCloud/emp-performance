@@ -1,0 +1,25 @@
+import { test, expect } from "@playwright/test";
+test.use({ baseURL: "http://localhost:5177", viewport: { width: 1920, height: 1080 } });
+test("skills workspace retains real competency data in desktop, dark and mobile layouts", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email address", { exact: true }).fill(process.env.TEST_USER_EMAIL || "ananya@technova.in");
+  await page.locator('input[type="password"]').fill(process.env.TEST_USER_PASSWORD || "Welcome@123");
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL("**/dashboard");
+  await page.goto("/my/skills");
+  await expect(page.locator(".skills-details tbody tr").first()).toBeVisible();
+  await expect(page.locator(".skills-workspace")).not.toContainText("mySkillsGap.");
+  await expect(page.locator(".skills-chart svg")).toBeVisible();
+  await page.screenshot({ path: "test-results/my-skills-desktop.png", fullPage: true });
+  await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+  await expect(page.locator(".skills-radar")).toHaveCSS("background-color", "rgb(17, 30, 27)");
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: "test-results/my-skills-dark.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.locator(".skills-search input").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skills-search input")).toHaveCSS("outline-style", "solid");
+  await page.screenshot({ path: "test-results/my-skills-mobile.png", fullPage: true });
+});

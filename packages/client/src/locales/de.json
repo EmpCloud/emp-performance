@@ -297,10 +297,23 @@
     "noData": "Keine Daten verfügbar"
   },
   "myLetters": {
+    "searchLabel": "Briefinhalt suchen\u2026",
+    "letterType": "Brieftyp",
+    "resultCount": "Briefe: {{count}}",
+    "emptyHelp": "An Sie ausgestellte Briefe erscheinen hier. Sie k\u00f6nnen sie dann lesen und herunterladen.",
+    "filteredHelp": "Versuchen Sie eine andere Suche oder einen anderen Brieftyp oder setzen Sie die Filter zur\u00fcck.",
+    "viewLetter": "Brief ansehen",
+    "downloadError": "Der Brief konnte nicht heruntergeladen werden. Bitte erneut versuchen.",
     "title": "Meine Schreiben", "subtitle": "Zeigen Sie die an Sie ausgestellten Leistungsschreiben an.", "searchPlaceholder": "Schreiben durchsuchen...", "allTypes": "Alle Typen", "loadError": "Ihre Schreiben konnten nicht geladen werden.", "emptyFiltered": "Keine Schreiben entsprechen Ihren Filtern.", "empty": "Es wurden Ihnen noch keine Leistungsschreiben ausgestellt.", "issuedOn": "Ausgestellt am {{date}}", "sent": "Gesendet", "download": "Herunterladen",
     "types": { "appraisal": "Beurteilungsschreiben", "increment": "Gehaltserhöhungsschreiben", "promotion": "Beförderungsschreiben", "confirmation": "Bestätigungsschreiben", "warning": "Abmahnung" }
   },
   "mySkillsGap": {
+    "ratingNote": "Basierend auf verf\u00fcgbaren Bewertungen und festgelegten Anforderungen.",
+    "needsDevelopment": "Entwicklungsbedarf",
+    "onTarget": "Ziel erreicht oder \u00fcbertroffen",
+    "radarScope": "{{count}} von {{total}} Kompetenzen, nach gr\u00f6\u00dfter L\u00fccke sortiert.",
+    "search": "Kompetenzen suchen\u2026",
+    "noMatches": "Keine Kompetenzen entsprechen Ihren Filtern.",
     "title": "Meine Kompetenzlücken", "subtitle": "Vergleichen Sie Ihre Kompetenzen mit den Anforderungen Ihres Karrierewegs.", "loadError": "Die Daten zu Ihren Kompetenzlücken konnten nicht geladen werden.", "emptyTitle": "Noch keine Kompetenzdaten verfügbar. Schließen Sie eine Leistungsbeurteilung ab und stellen Sie sicher, dass Ihnen ein Karriereweg zugewiesen ist.",
     "yourReadiness": "Ihre Bereitschaft", "developmentSummary_one": "{{count}} Bereich muss von insgesamt {{total}} Kompetenzen entwickelt werden.", "developmentSummary_other": "{{count}} Bereiche müssen von insgesamt {{total}} Kompetenzen entwickelt werden.",
     "skillsRadar": "Ihr Kompetenzradar", "skillsRadarSubtitle": "Aktuelle Bewertungen im Vergleich zu erforderlichen Stufen", "yourRating": "Ihre Bewertung", "required": "Erforderlich", "requiredValue": "Erforderlich: {{value}}",

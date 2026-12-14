@@ -297,10 +297,23 @@
     "noData": "暂无数据"
   },
   "myLetters": {
+    "searchLabel": "\u641c\u7d22\u4fe1\u4ef6\u5185\u5bb9\u2026",
+    "letterType": "\u4fe1\u4ef6\u7c7b\u578b",
+    "resultCount": "\u4fe1\u4ef6\u6570\uff1a{{count}}",
+    "emptyHelp": "\u53d1\u7ed9\u60a8\u7684\u4fe1\u4ef6\u5c06\u663e\u793a\u5728\u8fd9\u91cc\u3002\u4fe1\u4ef6\u53ef\u7528\u540e\uff0c\u60a8\u53ef\u4ee5\u9605\u8bfb\u548c\u4e0b\u8f7d\u3002",
+    "filteredHelp": "\u8bf7\u5c1d\u8bd5\u5176\u4ed6\u641c\u7d22\u8bcd\u6216\u4fe1\u4ef6\u7c7b\u578b\uff0c\u6216\u6e05\u9664\u7b5b\u9009\u6761\u4ef6\u3002",
+    "viewLetter": "\u67e5\u770b\u4fe1\u4ef6",
+    "downloadError": "\u65e0\u6cd5\u4e0b\u8f7d\u6b64\u4fe1\u4ef6\uff0c\u8bf7\u91cd\u8bd5\u3002",
     "title": "我的信函", "subtitle": "查看发给您的绩效信函。", "searchPlaceholder": "搜索信函内容...", "allTypes": "所有类型", "loadError": "无法加载您的信函。", "emptyFiltered": "没有信函与筛选条件匹配。", "empty": "尚未向您发放任何绩效信函。", "issuedOn": "发布于 {{date}}", "sent": "已发送", "download": "下载",
     "types": { "appraisal": "评估信", "increment": "加薪信", "promotion": "晋升信", "confirmation": "确认信", "warning": "警告信" }
   },
   "mySkillsGap": {
+    "ratingNote": "\u57fa\u4e8e\u73b0\u6709\u8bc4\u5206\u548c\u5df2\u914d\u7f6e\u7684\u8981\u6c42\u3002",
+    "needsDevelopment": "\u9700\u8981\u63d0\u5347",
+    "onTarget": "\u8fbe\u5230\u6216\u8d85\u8fc7\u76ee\u6807",
+    "radarScope": "\u6309\u5dee\u8ddd\u4ece\u5927\u5230\u5c0f\u663e\u793a {{total}} \u9879\u4e2d\u7684 {{count}} \u9879\u80fd\u529b\u3002",
+    "search": "\u641c\u7d22\u80fd\u529b\u2026",
+    "noMatches": "\u6ca1\u6709\u7b26\u5408\u7b5b\u9009\u6761\u4ef6\u7684\u80fd\u529b\u3002",
     "title": "我的技能差距", "subtitle": "查看您的技能与职业路径要求之间的差距。", "loadError": "无法加载您的技能差距数据。", "emptyTitle": "尚无能力数据。请完成绩效评估，并确保已为您分配职业路径。",
     "yourReadiness": "您的准备度", "developmentSummary_one": "共 {{total}} 项能力中有 {{count}} 个领域需要发展。", "developmentSummary_other": "共 {{total}} 项能力中有 {{count}} 个领域需要发展。",
     "skillsRadar": "您的技能雷达", "skillsRadarSubtitle": "当前评分与所需级别", "yourRating": "您的评分", "required": "所需", "requiredValue": "所需：{{value}}",
