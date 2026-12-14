@@ -105,6 +105,10 @@ function apiErrorMessage(error: unknown, fallback: string): string {
   return data?.requestId ? `${message} (${data.requestId})` : message;
 }
 
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(document.documentElement.lang || "en").format(value);
+}
+
 function formatDateTime(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -205,7 +209,7 @@ export function IntegrationOutboxPage() {
       setPage(lastPage);
       setSelectedId(null);
       setLiveMessage(
-        t("integrationOutbox.pagination.pageAdjusted", { page: lastPage }),
+        t("integrationOutbox.pagination.pageAdjusted", { page: formatNumber(lastPage) }),
       );
     }
   }, [eventsQuery.isFetching, page, pager, t]);
@@ -252,6 +256,7 @@ export function IntegrationOutboxPage() {
         eventType: event.event_type,
       }),
       confirmLabel: t("integrationOutbox.replay.confirmAction"),
+      cancelLabel: t("common.cancel"),
       variant: "default",
     });
     if (approved) replayMutation.mutate(event.id);
@@ -298,7 +303,7 @@ export function IntegrationOutboxPage() {
           onClick={async () => {
             setLiveMessage("");
             const results=await Promise.all([summaryQuery.refetch(),eventsQuery.refetch(),...(selectedId?[detailQuery.refetch()]:[])]);
-            setLiveMessage(results.some(result=>result.isError)?"Refresh failed. Try the retry controls below.":t("integrationOutbox.live.refreshed"));
+            setLiveMessage(results.some(result=>result.isError)?t("integrationOutbox.live.refreshError"):t("integrationOutbox.live.refreshed"));
           }}
           disabled={summaryQuery.isFetching || eventsQuery.isFetching}
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
@@ -350,7 +355,7 @@ export function IntegrationOutboxPage() {
             onClick={() => void summaryQuery.refetch()}
             className="mt-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
           >
-            {t("common.retry", {defaultValue:"Try again"})}
+            {t("integrationOutbox.health.retryAction")}
           </button>
         </div>
       ) : (
@@ -424,7 +429,7 @@ export function IntegrationOutboxPage() {
             <input
               id="outbox-event-type-filter"
               name="eventType" autoComplete="off" maxLength={128}
-              type="search"
+              type="search" dir="ltr" spellCheck={false}
               value={eventTypeInput}
               onChange={(event) => setEventTypeInput(event.target.value)}
               placeholder={t("integrationOutbox.events.typePlaceholder")}
@@ -489,7 +494,7 @@ export function IntegrationOutboxPage() {
                 <article className="ih-event-card h-full rounded-xl border border-gray-200 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <p className="break-words font-semibold text-gray-950">{event.event_type}</p>
+                      <p className="break-words font-semibold text-gray-950"><bdi dir="ltr" translate="no">{event.event_type}</bdi></p>
                       <p className="mt-1 break-all text-xs text-gray-500">
                         {event.aggregate_type} · {event.aggregate_id}
                       </p>
@@ -504,14 +509,14 @@ export function IntegrationOutboxPage() {
                         {t("integrationOutbox.events.attempts")}
                       </dt>
                       <dd className="mt-0.5 font-medium text-gray-900">
-                        {event.attempts}/{event.max_attempts}
+                        {formatNumber(event.attempts)}/{formatNumber(event.max_attempts)}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-xs text-gray-500">
                         {t("integrationOutbox.events.replayCount")}
                       </dt>
-                      <dd className="mt-0.5 font-medium text-gray-900">{event.replay_count}</dd>
+                      <dd className="mt-0.5 font-medium text-gray-900">{formatNumber(event.replay_count)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-gray-500">
@@ -558,9 +563,9 @@ export function IntegrationOutboxPage() {
           <nav className="mt-5 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between" aria-label={t("integrationOutbox.pagination.label")}>
             <p className="text-sm text-gray-600">
               {t("integrationOutbox.pagination.summary", {
-                page: pager.page,
-                totalPages: Math.max(1, pager.totalPages),
-                total: pager.total,
+                page: formatNumber(pager.page),
+                totalPages: formatNumber(Math.max(1, pager.totalPages)),
+                total: formatNumber(pager.total),
               })}
             </p>
             <div className="flex gap-2">
@@ -644,7 +649,7 @@ export function IntegrationOutboxPage() {
               <div className="mt-5 flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="break-words font-semibold text-gray-950">{detail.event_type}</p>
+                    <p className="break-words font-semibold text-gray-950"><bdi dir="ltr" translate="no">{detail.event_type}</bdi></p>
                     <span className={`ih-status ih-status-${detail.status} rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[detail.status]}`}>
                       {t(`integrationOutbox.status.${detail.status}`)}
                     </span>
@@ -693,8 +698,8 @@ export function IntegrationOutboxPage() {
               )}
 
               <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <DetailItem label={t("integrationOutbox.details.attempts")} value={`${detail.attempts}/${detail.max_attempts}`} />
-                <DetailItem label={t("integrationOutbox.details.replayGeneration")} value={String(detail.replay_count)} />
+                <DetailItem label={t("integrationOutbox.details.attempts")} value={`${formatNumber(detail.attempts)}/${formatNumber(detail.max_attempts)}`} />
+                <DetailItem label={t("integrationOutbox.details.replayGeneration")} value={formatNumber(detail.replay_count)} />
                 <DetailItem label={t("integrationOutbox.details.created")} value={formatDateTime(detail.created_at)} />
                 <DetailItem label={t("integrationOutbox.details.lastUpdated")} value={formatDateTime(detail.updated_at)} />
                 <DetailItem label={t("integrationOutbox.details.nextAttempt")} value={formatDateTime(detail.next_attempt_at)} />
@@ -702,7 +707,7 @@ export function IntegrationOutboxPage() {
                 <DetailItem label={t("integrationOutbox.details.deadLettered")} value={formatDateTime(detail.dead_at)} />
                 <DetailItem label={t("integrationOutbox.details.lastReplayed")} value={formatDateTime(detail.last_replayed_at)} />
                 <DetailItem label={t("integrationOutbox.details.payloadSize")} value={t("integrationOutbox.details.payloadBytes", { count: detail.payload_metadata.byte_size })} />
-                <DetailItem label={t("integrationOutbox.details.payloadProperties")} value={String(detail.payload_metadata.property_count)} />
+                <DetailItem label={t("integrationOutbox.details.payloadProperties")} value={formatNumber(detail.payload_metadata.property_count)} />
               </dl>
 
               {detail.last_error && (
@@ -741,8 +746,8 @@ export function IntegrationOutboxPage() {
                               <div>
                                 <p className="font-medium text-gray-900">
                                   {t("integrationOutbox.timeline.attempt", {
-                                    generation: attempt.replay_generation,
-                                    attempt: attempt.attempt_number,
+                                    generation: formatNumber(attempt.replay_generation),
+                                    attempt: formatNumber(attempt.attempt_number),
                                   })}
                                 </p>
                                 <p className="mt-0.5 text-xs text-gray-500">
@@ -816,7 +821,7 @@ function HealthCard({
         <p className="text-sm font-medium">{label}</p>
         <span aria-hidden="true">{icon}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold">{new Intl.NumberFormat(document.documentElement.lang||"en").format(value)}</p>
+      <p className="mt-2 text-2xl font-bold">{formatNumber(value)}</p>
     </div>
   );
 }

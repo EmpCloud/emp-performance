@@ -13,6 +13,7 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export interface ConfirmOptions {
   title: string;
@@ -32,6 +33,7 @@ export function useConfirm(): Confirm {
 }
 
 export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((v: boolean) => void) | null>(null);
 
@@ -79,7 +81,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
               <button
                 onClick={() => close(false)}
                 className="text-gray-400 hover:text-gray-600"
-                aria-label="Close"
+                aria-label={t("common.close")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -90,7 +92,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
                 onClick={() => close(false)}
                 className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
               >
-                {opts.cancelLabel ?? "Cancel"}
+                {opts.cancelLabel ?? t("common.cancel")}
               </button>
               <button
                 autoFocus
@@ -102,7 +104,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
                     : "bg-brand-600 hover:bg-brand-700")
                 }
               >
-                {opts.confirmLabel ?? "Confirm"}
+                {opts.confirmLabel ?? t("common.confirm")}
               </button>
             </div>
           </div>

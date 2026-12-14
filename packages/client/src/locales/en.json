@@ -185,7 +185,8 @@
       "refreshed": "Integration delivery data refreshed.",
       "filtersApplied": "Integration event filters applied.",
       "filtersCleared": "Integration event filters cleared.",
-      "replayQueued": "Event queued for replay. Health counters and delivery status were refreshed."
+      "replayQueued": "Event queued for replay. Health counters and delivery status were refreshed.",
+      "refreshError": "Refresh failed. Try the retry controls below."
     },
     "status": {
       "all": "All statuses",
@@ -207,8 +208,9 @@
       "pending": "Pending",
       "dead": "Dead letter",
       "delivered": "Delivered",
-      "processing_one": "{{count}} event is currently processing.",
-      "processing_other": "{{count}} events are currently processing."
+      "processing_one": "{{count, number}} event is currently processing.",
+      "processing_other": "{{count, number}} events are currently processing.",
+      "retryAction": "Retry counters"
     },
     "events": {
       "title": "Delivery events",
@@ -255,7 +257,7 @@
       "deadLettered": "Dead-lettered",
       "lastReplayed": "Last replayed",
       "payloadSize": "Payload size",
-      "payloadBytes": "{{count}} bytes",
+      "payloadBytes": "{{count, number}} bytes",
       "payloadProperties": "Payload properties",
       "latestError": "Latest sanitized error"
     },
