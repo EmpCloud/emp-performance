@@ -1,4 +1,41 @@
 {
+  "allMeetingsUI": {
+    "title": "1-on-1 Meetings",
+    "subtitle": "Schedule and track one-on-one meetings.",
+    "new": "New Meeting",
+    "search": "Search meetings",
+    "searchPlaceholder": "Search by title\u2026",
+    "sort": "Sort by",
+    "allStatuses": "All statuses",
+    "listTitle": "All meetings",
+    "count_one": "{{count}} meeting",
+    "count_other": "{{count}} meetings",
+    "loadError": "Unable to load meetings",
+    "retryHelp": "Try again to retrieve the latest meetings.",
+    "filteredEmpty": "No matching meetings",
+    "empty": "No meetings yet",
+    "filterHelp": "Try another search or clear your filters.",
+    "emptyHelp": "Schedule a 1-on-1 to start a conversation.",
+    "noDate": "Date not set",
+    "deleteAction": "Delete {{title}}",
+    "deleteTitle": "Delete {{title}}?",
+    "deleteMessage": "Delete this meeting and its associated agenda, notes, and action items? This cannot be undone.",
+    "deleted": "Meeting deleted",
+    "deleteError": "Unable to delete this meeting. Try deleting it again.",
+    "status": {
+        "requested": "Requested",
+        "scheduled": "Scheduled",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+    },
+    "sortOptions": {
+        "0": "Date (newest)",
+        "1": "Date (oldest)",
+        "2": "Title (A-Z)",
+        "3": "Title (Z-A)",
+        "4": "Status"
+    }
+},
   "brand": "EMP Performance",
   "outcomeCorrection": {
     "manageHeading": "Rating correction",

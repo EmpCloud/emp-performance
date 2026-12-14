@@ -1,0 +1,32 @@
+.all-meetings-workspace { width:100%; max-width:1280px; }
+.all-meetings-workspace .meeting-identity p,.all-meetings-workspace .meeting-schedule { font-size:13px; line-height:1.65; }
+.am-toolbar { display:flex; align-items:flex-end; flex-wrap:wrap; gap:14px; padding:18px 22px; border-bottom:1px solid var(--mo-line); }
+.am-toolbar form { flex:1; min-width:200px; }
+.am-search { display:flex; align-items:center; gap:10px; padding-inline-start:12px; border:1px solid var(--mo-line); border-radius:9px; overflow:hidden; color:var(--mo-muted); }
+.am-search input { width:100%; min-height:40px; padding:8px 0; border:0; background:transparent!important; color:var(--mo-ink); font-size:13px; }
+.am-search button { align-self:stretch; padding:8px 12px; border-inline-start:1px solid var(--mo-line); background:var(--mo-soft); color:var(--mo-accent); font-size:12px; }
+.am-toolbar>label { display:grid; gap:7px; color:var(--mo-muted); font-size:12px; }
+.am-toolbar select { min-height:40px; padding:8px 30px 8px 12px; border:1px solid var(--mo-line); border-radius:8px; background:var(--mo-surface); color:var(--mo-ink); font-size:13px; min-width:155px; }
+.am-list-title { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 22px 3px; }
+.all-meetings-workspace .am-list-title h2 { padding:0; border:0; font-size:15px; }
+.am-list-title>span { color:var(--mo-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.am-record { border-bottom:1px solid var(--mo-line); }
+.am-record:last-child { border:0; }
+.am-row { display:flex; align-items:center; gap:14px; }
+.all-meetings-workspace .am-meeting-link { flex:1; border:0; color:var(--mo-ink); grid-template-columns:52px minmax(100px,1.4fr) minmax(210px,1fr) 118px 18px; }
+.am-delete { display:grid; place-items:center; flex-shrink:0; width:36px; height:38px; border:1px solid var(--mo-line); border-radius:8px; color:var(--mo-muted); }
+.am-delete:hover { color:#b42332; background:#fff0f1; }
+.am-delete-error { margin-bottom:14px; color:#b42332; font-size:12px; line-height:1.7; }
+.am-state { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; padding:44px 22px; color:var(--mo-muted); font-size:13px; line-height:1.75; }
+.am-state h3 { color:var(--mo-ink); font-size:15px; font-weight:600; }
+.am-state>svg { color:var(--mo-accent); }
+.am-state :is(button,a),.am-clear button { padding:8px 12px; border:1px solid var(--mo-line); border-radius:8px; min-height:38px; color:var(--mo-accent); font-size:12px; }
+.am-clear { padding:8px 22px 18px; }
+.am-pagination { padding:16px 22px; border-top:1px solid var(--mo-line); }
+.am-search:focus-within { border-color:#32b488; outline:3px solid #32b488; outline-offset:3px; }
+.one-on-ones-workspace .am-search input:focus-visible { outline:none; }
+.dark .am-delete:hover { background:#40252a; color:#ffadb7; }
+.dark .am-delete-error { color:#ffadb7; }
+@media(max-width:1150px) { .all-meetings-workspace .am-meeting-link { grid-template-columns:48px minmax(100px,1fr) 170px 105px 16px; gap:12px; } }
+@media(max-width:950px) { .all-meetings-workspace .am-meeting-link { grid-template-columns:48px minmax(0,1fr) 18px; gap:10px 12px; } .all-meetings-workspace .meeting-date-tile { grid-column:1; grid-row:1/3; } .all-meetings-workspace .meeting-identity { grid-column:2; grid-row:1; } .all-meetings-workspace .meeting-schedule { grid-column:2; grid-row:2; } .all-meetings-workspace .meeting-status { grid-column:2; grid-row:3; } .all-meetings-workspace .meeting-open-icon { grid-column:3; grid-row:1; } }
+@media(max-width:639px) { .am-toolbar { padding:16px; gap:12px; } .am-toolbar form { flex-basis:100%; min-width:0; } .am-toolbar>label { flex:1; } .am-toolbar select { min-width:0; width:100%; max-width:100%; } .am-list-title { padding:16px 16px 2px; } .am-row { gap:8px; align-items:flex-start; } .am-delete { width:32px; height:36px; margin-top:16px; } .all-meetings-workspace .am-meeting-link { column-gap:10px; } .am-clear,.am-pagination { padding-inline:16px; } }
