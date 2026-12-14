@@ -1139,8 +1139,34 @@
     "createPlan": "Create Plan",
     "emptyTitle": "No succession plans yet",
     "emptyDescription": "Create your first succession plan to start identifying future leaders.",
-    "candidateCount": "{{count}} candidate",
-    "candidateCount_other": "{{count}} candidates"
+    "candidateCount": "{{count, number}} candidate",
+    "candidateCount_other": "{{count, number}} candidates",
+    "ui": {
+      "searchPlans": "Search plans",
+      "listTitle": "Succession plans",
+      "planCount_one": "{{count, number}} plan",
+      "planCount_other": "{{count, number}} plans",
+      "currentHolder": "Current holder",
+      "selectEmployee": "Select an employee (optional)",
+      "employeeLoadError": "Could not load employees.",
+      "retry": "Try again",
+      "closeCreate": "Close create plan",
+      "createSuccess": "Succession plan created",
+      "createError": "Failed to create succession plan",
+      "createErrorDetail": "Unable to create this plan. Your inputs are kept; please try again.",
+      "deleteSuccess": "Plan deleted",
+      "deleteError": "Failed to delete plan",
+      "deleteErrorDetail": "Unable to delete this plan. Please try again.",
+      "deleteTitle": "Delete succession plan?",
+      "deleteMessage": "Delete {{title}} and all its candidates?",
+      "deleteActionLabel": "Delete {{title}}",
+      "loading": "Loading plans…",
+      "loadError": "Could not load succession plans.",
+      "noMatches": "No matching plans",
+      "noMatchesHelp": "Try another search or clear your filters.",
+      "clearFilters": "Clear filters"
+    },
+    "candidateCount_one": "{{count, number}} candidate"
   },
   "managerEffectiveness": {
     "title": "Manager Effectiveness",
@@ -1243,8 +1269,8 @@
     "recent": "Recognition from your team",
     "showMore": "Read more",
     "showLess": "Show less",
-    "count_one": "{{count}} post",
-    "count_other": "{{count}} posts",
+    "count_one": "{{count, number}} post",
+    "count_other": "{{count, number}} posts",
     "postFor": "Recognition for {{name}}",
     "from": "From",
     "editFor": "Edit recognition for {{name}}",
@@ -1264,7 +1290,12 @@
     "noResults": "No matching recognition",
     "searchHelp": "Try another message or tag, or clear your search.",
     "empty": "Make someone’s day",
-    "emptyHelp": "Recognize a colleague’s contribution. Public feedback will appear here."
+    "emptyHelp": "Recognize a colleague’s contribution. Public feedback will appear here.",
+    "retry": "Try again",
+    "clearFilters": "Clear filters",
+    "pageSummary": "Page {{page}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next"
   },
   "allFeedbackUI": {
     "all": "All",
@@ -1455,5 +1486,34 @@
     "retryHelp": "Please try again. Your period and sorting will be kept.",
     "detailFor": "View score details for {{name}}",
     "pagination": "Manager score pages"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "pageOf": "Page {{page}} of {{totalPages}}",
+    "summary": "Page {{page}} of {{totalPages}} ({{total}} total)",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "giveFeedback": {
+    "title": "Give Feedback",
+    "subtitle": "Share kudos or constructive feedback with a colleague.",
+    "recipient": "Recipient",
+    "selectEmployee": "Select an employee",
+    "type": "Type",
+    "visibility": "Visibility",
+    "public": "Public",
+    "managerOnly": "Manager Only",
+    "private": "Private",
+    "message": "Message",
+    "tags": "Tags",
+    "messagePlaceholder": "Write your feedback…",
+    "tagsPlaceholder": "Comma-separated, e.g. teamwork, leadership",
+    "anonymous": "Send anonymously",
+    "sending": "Sending…",
+    "send": "Send Feedback",
+    "success": "Feedback sent successfully!",
+    "error": "Failed to send feedback. Your message is kept; please try again.",
+    "selectRecipient": "Select a recipient",
+    "usersError": "Could not load employees."
   }
 }

@@ -55,24 +55,24 @@ export function KudosWallPage() {
     if (page > last) setParams(current => { const next = new URLSearchParams(current); next.set("page",String(last)); return next; }, { replace: true });
   }, [query.isSuccess,query.isFetching,query.data,page,setParams]);
   const save = useMutation({
-    mutationFn: ({ id, text }: { id: string; text: string }) => apiPut(`/feedback/${id}`, { message: text }),
-    onSuccess: () => { setEditing(null); setNotice(t("kudosWall.saved")); void cache.invalidateQueries({ queryKey: ["feedback"] }); },
+    mutationFn: async ({ id, text }: { id: string; text: string }) => {const result=await apiPut(`/feedback/${id}`, { message: text });if(!result.success)throw new Error("Update failed");return result;},
+    onSuccess: () => { setEditing(null); setNotice("saved"); void cache.invalidateQueries({ queryKey: ["feedback"] }); },
   });
   const remove = useMutation({
-    mutationFn: (id: string) => apiDelete(`/feedback/${id}`),
-    onSuccess: () => { setDeleting(null); setNotice(t("kudosWall.deleted")); void cache.invalidateQueries({ queryKey: ["feedback"] }); },
+    mutationFn: async (id: string) => {const result=await apiDelete(`/feedback/${id}`);if(!result.success)throw new Error("Delete failed");return result;},
+    onSuccess: () => { setDeleting(null); setNotice("deleted"); void cache.invalidateQueries({ queryKey: ["feedback"] }); },
   });
   const busy = save.isPending || remove.isPending;
   const reset = () => { save.reset(); remove.reset(); setNotice(""); };
   return <div className="kudos-workspace">
     <header className="kudos-heading"><span className="kudos-heading-icon"><Heart size={25} aria-hidden="true" /></span><div><h1>{t("nav.kudosWall")}</h1><p>{t("kudosWall.subtitle")}</p></div><Link className="kudos-primary" to="/feedback/give?returnTo=wall"><Send size={16} aria-hidden="true" />{t("kudosWall.give")}</Link></header>
     <section className="kudos-panel" aria-labelledby="wall-heading">
-      <div className="kudos-toolbar"><form role="search" onSubmit={event => { event.preventDefault(); update({search: input.trim()}); }}><label className="kudos-search"><Search size={17} aria-hidden="true" /><input name="wall-search" aria-label={t("kudosWall.search")} placeholder={t("kudosWall.search")} value={input} onChange={event => setInput(event.target.value)} /><button type="submit" disabled={busy}>{t("myGoals.searchAction")}</button></label></form><span className="kudos-public">{t("kudosWall.public")}</span></div>
+      <div className="kudos-toolbar"><form role="search" onSubmit={event => { event.preventDefault(); update({search: input.trim()}); }}><label className="kudos-search"><Search size={17} aria-hidden="true" /><input name="wall-search" aria-label={t("kudosWall.search")} placeholder={t("kudosWall.search")} value={input} onChange={event => setInput(event.target.value)} /><button type="submit" disabled={busy}>{t("common.search")}</button></label></form><span className="kudos-public">{t("kudosWall.public")}</span></div>
       <div className="kudos-list-heading"><h2 id="wall-heading">{t("kudosWall.recent")}</h2><span role="status">{query.isPending ? t("common.loading") : !query.isError && t("kudosWall.count",{count:query.data?.total ?? 0})}</span></div>
-      <p className="kudos-notice" role="status">{notice}</p>
+      <p className="kudos-notice" role="status">{notice?t(`kudosWall.${notice}`):""}</p>
       {query.isPending ? <div className="kudos-state" role="status"><Loader2 className="animate-spin" aria-hidden="true" />{t("common.loading")}</div>
-      : query.isError ? <div className="kudos-state" role="alert"><h3>{t("kudosWall.loadError")}</h3><button disabled={query.isFetching} onClick={() => void query.refetch()}>{t("myReviews.retry")}</button></div>
-      : !query.data?.data.length ? <div className="kudos-state"><Heart size={30} aria-hidden="true" /><h3>{t(search ? "kudosWall.noResults" : "kudosWall.empty")}</h3><p>{t(search ? "kudosWall.searchHelp" : "kudosWall.emptyHelp")}</p>{search && <button onClick={() => update({search:""})}>{t("myGoals.clearFilters")}</button>}</div>
+      : query.isError ? <div className="kudos-state" role="alert"><h3>{t("kudosWall.loadError")}</h3><button disabled={query.isFetching} onClick={() => void query.refetch()}>{t("kudosWall.retry")}</button></div>
+      : !query.data?.data.length ? <div className="kudos-state"><Heart size={30} aria-hidden="true" /><h3>{t(search ? "kudosWall.noResults" : "kudosWall.empty")}</h3><p>{t(search ? "kudosWall.searchHelp" : "kudosWall.emptyHelp")}</p>{search && <button onClick={() => update({search:""})}>{t("kudosWall.clearFilters")}</button>}</div>
       : <div className="kudos-grid">{query.data.data.map(item => {
         const canManage = item.can_manage ?? (admins.has(user?.role ?? "") || (item.from_user_id != null && item.from_user_id === user?.empcloudUserId));
         const sender = item.is_anonymous || item.from_user_id == null ? t("myFeedback.anonymous") : item.from_user_name || t("myFeedback.userNumber",{id:item.from_user_id});
@@ -89,7 +89,7 @@ export function KudosWallPage() {
           {deleting === item.id && <div className="kudos-delete" role="group" aria-label={t("kudosWall.deleteTitle")}><strong>{t("kudosWall.deleteTitle")}</strong><p>{t("kudosWall.deleteHelp")}</p>{remove.isError && <p className="kudos-error" role="alert">{t("kudosWall.deleteError")}</p>}<div className="kudos-edit-actions"><button autoFocus disabled={remove.isPending} onClick={() => setDeleting(null)}>{t("common.cancel")}</button><button className="kudos-danger" disabled={remove.isPending} onClick={() => remove.mutate(item.id)}>{remove.isPending ? t("kudosWall.deleting") : t("kudosWall.confirmDelete")}</button></div></div>}
         </article>;
       })}</div>}
-      {query.data && !query.isError && query.data.totalPages > 1 && <nav className="kudos-pagination" aria-label={t("nav.kudosWall")}><span>{t("myReviews.pageSummary",{page,total:query.data.totalPages})}</span><div><button disabled={page<=1 || query.isFetching || busy} onClick={() => update({page:String(page-1)})}>{t("myReviews.previous")}</button><button disabled={page>=query.data.totalPages || query.isFetching || busy} onClick={() => update({page:String(page+1)})}>{t("myReviews.next")}</button></div></nav>}
+      {query.data && !query.isError && query.data.totalPages > 1 && <nav className="kudos-pagination" aria-label={t("nav.kudosWall")}><span>{t("kudosWall.pageSummary",{page:new Intl.NumberFormat(i18n.resolvedLanguage).format(page),total:new Intl.NumberFormat(i18n.resolvedLanguage).format(query.data.totalPages)})}</span><div><button disabled={page<=1 || query.isFetching || busy} onClick={() => update({page:String(page-1)})}>{t("kudosWall.previous")}</button><button disabled={page>=query.data.totalPages || query.isFetching || busy} onClick={() => update({page:String(page+1)})}>{t("kudosWall.next")}</button></div></nav>}
     </section>
   </div>;
 }

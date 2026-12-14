@@ -105,18 +105,18 @@ export function SuccessionPage() {
       setShowCreate(false);
       setPage(1);
       setForm({ position_title: "", department: "", criticality: "medium", current_holder_id: "" });
-      toast.success("Succession plan created");
+      toast.success(t("succession.ui.createSuccess"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to create succession plan"),
+    onError: () => toast.error(t("succession.ui.createError")),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {const result=await apiDelete(`/succession-plans/${id}`);if(!result.success)throw new Error("Deletion failed");return result;},
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["succession-plans"] });
-      toast.success("Plan deleted");
+      toast.success(t("succession.ui.deleteSuccess"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to delete plan"),
+    onError: () => toast.error(t("succession.ui.deleteError")),
   });
 
   const handleCreate = (e: React.FormEvent) => {
@@ -140,7 +140,7 @@ export function SuccessionPage() {
               <h2 id="su-create-title" className="text-lg font-semibold text-gray-900">{t("succession.createTitle")}</h2>
               <button
                 disabled={createMutation.isPending}
-                aria-label="Close create plan"
+                aria-label={t("succession.ui.closeCreate")}
                 onClick={() => setShowCreate(false)}
                 className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
               >
@@ -178,19 +178,19 @@ export function SuccessionPage() {
 
               <div>
                 <label htmlFor="plan-holder" className="block text-sm font-medium text-gray-700 mb-1">
-                  Current holder
+                  {t("succession.ui.currentHolder")}
                 </label>
                 <select id="plan-holder"
                   value={form.current_holder_id}
                   onChange={(e) => setForm({ ...form, current_holder_id: e.target.value })}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">Select an employee (optional)</option>
+                  <option value="">{t("succession.ui.selectEmployee")}</option>
                   {(usersData?.data ?? []).map((user) => (
                     <option key={user.id} value={user.id}>{user.full_name} ({user.email})</option>
                   ))}
                 </select>
-                {usersError && <p className="su-error" role="alert">Could not load employees. <button type="button" onClick={()=>void retryUsers()}>Try again</button></p>}
+                {usersError && <p className="su-error" role="alert">{t("succession.ui.employeeLoadError")} <button type="button" onClick={()=>void retryUsers()}>{t("succession.ui.retry")}</button></p>}
               </div>
 
               <div>
@@ -209,7 +209,7 @@ export function SuccessionPage() {
                 </select>
               </div>
 
-              {createMutation.isError && <p className="su-error" role="alert">Unable to create this plan. Your inputs are kept; please try again.</p>}
+              {createMutation.isError && <p className="su-error" role="alert">{t("succession.ui.createErrorDetail")}</p>}
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
@@ -233,21 +233,21 @@ export function SuccessionPage() {
         </dialog>
       )}
 
-      <section className="su-panel" aria-labelledby="su-list-title"><div className="su-toolbar"><form role="search" onSubmit={event=>{event.preventDefault();update("search",input.trim());}}><label htmlFor="plan-search">Search plans</label><div className="su-search"><Search size={17} aria-hidden="true"/><input id="plan-search" name="search" type="search" autoComplete="off" placeholder="Search by position..." value={input} onChange={event=>setInput(event.target.value)}/><button>Search</button></div></form><label>Criticality<select value={criticality} onChange={event=>update("criticality",event.target.value)} aria-label="Criticality"><option value="">{t("succession.allCriticality")}</option>{Object.keys(CRITICALITY_COLORS).map(value=><option key={value} value={value}>{t(`succession.criticality.${value}`)}</option>)}</select></label><label>Status<select value={status} onChange={event=>update("status",event.target.value)} aria-label="Status"><option value="">{t("succession.allStatuses")}</option>{Object.keys(STATUS_COLORS).map(value=><option key={value} value={value}>{t(`succession.status.${value}`)}</option>)}</select></label></div><div className="su-list-heading"><h2 id="su-list-title">Succession plans</h2><span role="status">{isLoading?"Loading...":!plansError&&`${pagination?.total||0} ${pagination?.total===1?"plan":"plans"}`}</span></div>
-      {deleteMutation.isError&&<p className="su-error su-list-error" role="alert">Unable to delete this plan. Please try again.</p>}
+      <section className="su-panel" aria-labelledby="su-list-title"><div className="su-toolbar"><form role="search" onSubmit={event=>{event.preventDefault();update("search",input.trim());}}><label htmlFor="plan-search">{t("succession.ui.searchPlans")}</label><div className="su-search"><Search size={17} aria-hidden="true"/><input id="plan-search" name="search" type="search" autoComplete="off" placeholder={t("succession.searchPlaceholder")} value={input} onChange={event=>setInput(event.target.value)}/><button>{t("common.search")}</button></div></form><label>{t("succession.criticalityLabel")}<select value={criticality} onChange={event=>update("criticality",event.target.value)} aria-label={t("succession.criticalityLabel")}><option value="">{t("succession.allCriticality")}</option>{Object.keys(CRITICALITY_COLORS).map(value=><option key={value} value={value}>{t(`succession.criticality.${value}`)}</option>)}</select></label><label>{t("common.status")}<select value={status} onChange={event=>update("status",event.target.value)} aria-label={t("common.status")}><option value="">{t("succession.allStatuses")}</option>{Object.keys(STATUS_COLORS).map(value=><option key={value} value={value}>{t(`succession.status.${value}`)}</option>)}</select></label></div><div className="su-list-heading"><h2 id="su-list-title">{t("succession.ui.listTitle")}</h2><span role="status">{isLoading?t("succession.ui.loading"):!plansError&&t("succession.ui.planCount",{count:pagination?.total||0})}</span></div>
+      {deleteMutation.isError&&<p className="su-error su-list-error" role="alert">{t("succession.ui.deleteErrorDetail")}</p>}
       {isLoading ? (
-        <div className="su-state" role="status" aria-label="Loading plans">
+        <div className="su-state" role="status" aria-label={t("succession.ui.loading")}>
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
       ) : plansError ? (
         <div className="su-state" role="alert">
-          Could not load succession plans. <button type="button" className="underline" onClick={() => refetch()}>Try again</button>
+          {t("succession.ui.loadError")} <button type="button" className="underline" onClick={() => refetch()}>{t("succession.ui.retry")}</button>
         </div>
       ) : plans.length === 0 ? (
         <div className="su-state">
           <span className="su-state-icon" aria-hidden="true"><Shield size={28}/></span>
-          <h3>{search||criticality||status?"No matching plans":t("succession.emptyTitle")}</h3>
-          <p>{search||criticality||status?"Try another search or clear your filters.":t("succession.emptyDescription")}</p>{(search||criticality||status)&&<button onClick={()=>{setInput("");setParams({});}}>Clear filters</button>}
+          <h3>{search||criticality||status?t("succession.ui.noMatches"):t("succession.emptyTitle")}</h3>
+          <p>{search||criticality||status?t("succession.ui.noMatchesHelp"):t("succession.emptyDescription")}</p>{(search||criticality||status)&&<button onClick={()=>{setInput("");setParams({});}}>{t("succession.ui.clearFilters")}</button>}
         </div>
       ) : (
         <div className="su-list">
@@ -281,9 +281,9 @@ export function SuccessionPage() {
             </Link>
             {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && (
               <button type="button" className="su-delete"
-                aria-label={`Delete ${plan.position_title}`} disabled={deleteMutation.isPending}
+                aria-label={t("succession.ui.deleteActionLabel",{title:plan.position_title})} disabled={deleteMutation.isPending}
                 onClick={async () => {
-                  if (await confirm({ title: "Delete succession plan?", message: `Delete ${plan.position_title} and all its candidates?`, confirmLabel: "Delete", variant: "danger" })) deleteMutation.mutate(plan.id);
+                  if (await confirm({ title: t("succession.ui.deleteTitle"), message: t("succession.ui.deleteMessage",{title:plan.position_title}), confirmLabel: t("common.delete"), cancelLabel: t("common.cancel"), variant: "danger" })) deleteMutation.mutate(plan.id);
                 }}>
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -296,6 +296,7 @@ export function SuccessionPage() {
       {/* Pagination */}
       {pagination && (
         <Pagination
+          className="su-pagination"
           page={pagination.page}
           totalPages={pagination.totalPages}
           total={pagination.total}
