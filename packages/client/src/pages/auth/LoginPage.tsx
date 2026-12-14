@@ -131,18 +131,23 @@ export function LoginPage() {
               </button>
             </form>
 
-            {/* SSO */}
-            <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-gray-200" />
-              <span className="text-xs text-gray-400">{tr("or")}</span>
-              <div className="h-px flex-1 bg-gray-200" />
-            </div>
-            <button
-              type="button"
-              onClick={handleSSO}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              <Building2 className="h-4 w-4" />{tr("Sign in with EMP Cloud")}</button>
+            {SSO_LOGIN_URL && (
+              <>
+                <div className="my-4 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-gray-200" />
+                  <span className="text-xs text-gray-400">{tr("or")}</span>
+                  <div className="h-px flex-1 bg-gray-200" />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSSO}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  <Building2 className="h-4 w-4" />
+                  {tr("Sign in with EMP Cloud")}
+                </button>
+              </>
+            )}
 
             <p className="mt-6 text-center text-sm text-gray-500">{tr("New organization?")}{" "}
               <Link to="/register" className="font-medium text-brand-600 hover:text-brand-700">{tr("Create an account")}</Link>
