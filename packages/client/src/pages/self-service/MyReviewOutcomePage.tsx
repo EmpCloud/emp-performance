@@ -36,6 +36,7 @@ const APPEAL_STATUS_STYLE: Record<ReviewOutcomeAppealStatus, string> = {
 };
 
 function apiErrorMessage(error: unknown, fallback: string): string {
+  if (document.documentElement.lang !== "en") return fallback;
   if (typeof error === "object" && error !== null && "response" in error) {
     const response = (error as { response?: { data?: { error?: { message?: unknown } } } })
       .response;
@@ -75,7 +76,8 @@ function useAppealWindowOpen(deadline: string | undefined, hasAppeal: boolean): 
 
 export function MyReviewOutcomePage() {
   const { outcomeId } = useParams<{ outcomeId: string }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rating=(value:number)=>new Intl.NumberFormat(i18n.resolvedLanguage,{maximumFractionDigits:2}).format(value);
   const userId = useAuthStore((state) => state.user?.empcloudUserId);
   const queryClient = useQueryClient();
   const [acknowledgementNote, setAcknowledgementNote] = useState("");
@@ -256,13 +258,13 @@ export function MyReviewOutcomePage() {
                 {t("reviewOutcome.currentEffectiveRating")}
               </p>
               <p className="text-3xl font-bold text-gray-950">
-                {effectiveRating.toFixed(2).replace(/\.00$/, "")}
+                {rating(effectiveRating)}
                 <span className="ml-1 text-base font-medium text-gray-500">/ 5</span>
               </p>
               {ratingWasCorrected && (
                 <p className="mt-1 text-xs font-medium text-gray-600">
                   {t("reviewOutcome.originalReleaseRating", {
-                    rating: originalRating.toFixed(2).replace(/\.00$/, ""),
+                    rating: rating(originalRating),
                   })}
                 </p>
               )}
@@ -344,7 +346,7 @@ export function MyReviewOutcomePage() {
                 {t("reviewOutcome.originalRelease")}
               </p>
               <p className="mt-1 text-2xl font-bold text-gray-950">
-                {originalRating.toFixed(2).replace(/\.00$/, "")}
+                {rating(originalRating)}
                 <span className="text-sm font-medium text-gray-500">/5</span>
               </p>
               <p className="mt-1 text-xs text-gray-500">
@@ -358,7 +360,7 @@ export function MyReviewOutcomePage() {
                 {t("reviewOutcome.currentEffectiveRating")}
               </p>
               <p className="mt-1 text-2xl font-bold text-green-950">
-                {effectiveRating.toFixed(2).replace(/\.00$/, "")}
+                {rating(effectiveRating)}
                 <span className="text-sm font-medium text-green-700">/5</span>
               </p>
               <p className="mt-1 text-xs text-green-800">
@@ -385,9 +387,7 @@ export function MyReviewOutcomePage() {
                   <div>
                     <p className="font-medium text-gray-900">
                       {t("reviewOutcome.approvedCorrectionTo", {
-                        rating: Number(revision.rating)
-                          .toFixed(2)
-                          .replace(/\.00$/, ""),
+                        rating: rating(Number(revision.rating)),
                       })}
                     </p>
                     <p className="mt-1 text-sm text-gray-600">
@@ -437,7 +437,7 @@ export function MyReviewOutcomePage() {
                   </div>
                   {review.overall_rating !== null && (
                     <span className="rounded-full bg-amber-50 px-2.5 py-1 text-sm font-semibold text-amber-800">
-                      {review.overall_rating}/5
+                      {rating(Number(review.overall_rating))}/5
                     </span>
                   )}
                 </div>

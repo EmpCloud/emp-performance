@@ -19,29 +19,30 @@ import { formatDate } from "@/lib/utils";
 import type { PaginatedResponse, ReviewOutcomeView } from "@emp-performance/shared";
 
 export function MyPerformancePage() {
+  const {t,i18n}=useTranslation();
+  const number=(value:number)=>new Intl.NumberFormat(i18n.resolvedLanguage).format(value);
   const user = useAuthStore((s) => s.user);
 
   const { data: overviewData, isLoading, error: overviewError } = useQuery({
-    queryKey: ["analytics", "my-overview", user?.empcloudUserId],
-    queryFn: () => apiGet<any>("/analytics/my-overview"),
+    queryKey: ["analytics", "my-overview", user?.empcloudOrgId, user?.empcloudUserId],
+    queryFn: async () => {const result=await apiGet<any>("/analytics/my-overview");if(!result.success||!result.data)throw new Error("Overview unavailable");return result;},
     enabled: !!user,
     retry: 1,
   });
 
-  const { data: feedbackData } = useQuery({
-    queryKey: ["feedback", "received"],
-    queryFn: () => apiGet<any>("/feedback/received", { limit: 3 }),
+  const { data: feedbackData, isLoading:feedbackLoading, isError:feedbackError } = useQuery({
+    queryKey: ["feedback", "received", user?.empcloudOrgId, user?.empcloudUserId],
+    queryFn: async () => {const result=await apiGet<any>("/feedback/received",{limit:3});if(!result.success||!result.data)throw new Error("Feedback unavailable");return result;},
     retry: 1,
   });
 
-  const { data: meetingsData } = useQuery({
-    queryKey: ["meetings", "my", user?.empcloudUserId],
-    queryFn: () =>
-      apiGet<any>("/meetings", {
+  const { data: meetingsData, isLoading:meetingsLoading, isError:meetingsError } = useQuery({
+    queryKey: ["meetings", "my", user?.empcloudOrgId, user?.empcloudUserId],
+    queryFn: async () => {const result=await apiGet<any>("/meetings", {
         employeeId: user?.empcloudUserId,
         limit: 3,
         status: "scheduled",
-      }),
+      });if(!result.success||!result.data)throw new Error("Meetings unavailable");return result;},
     enabled: !!user,
     retry: 1,
   });
@@ -52,11 +53,10 @@ export function MyPerformancePage() {
     error: outcomesError,
   } = useQuery({
     queryKey: ["review-outcomes", "mine", user?.empcloudUserId, 1],
-    queryFn: () =>
-      apiGet<PaginatedResponse<ReviewOutcomeView>>("/review-outcomes/mine", {
+    queryFn: async () => {const result=await apiGet<PaginatedResponse<ReviewOutcomeView>>("/review-outcomes/mine", {
         page: 1,
         perPage: 3,
-      }),
+      });if(!result.success||!result.data)throw new Error("Outcomes unavailable");return result;},
     enabled: !!user,
     retry: 1,
   });
@@ -69,8 +69,8 @@ export function MyPerformancePage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">My Performance</h1>
-      <p className="mt-1 text-sm text-gray-500">Your performance overview at a glance.</p>
+      <h1 className="text-2xl font-bold text-gray-900">{t("myPerformance.title")}</h1>
+      <p className="mt-1 text-sm text-gray-500">{t("myPerformance.subtitle")}</p>
 
       <ReleasedOutcomesSection
         outcomes={releasedOutcomes}
@@ -85,7 +85,7 @@ export function MyPerformancePage() {
         </div>
       ) : overviewError ? (
         <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-sm text-red-600">Unable to load performance overview. Please try again later.</p>
+          <p className="text-sm text-red-600">{t("myPerformance.overviewError")}</p>
         </div>
       ) : (
         <>
@@ -93,34 +93,34 @@ export function MyPerformancePage() {
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickStatCard
               icon={<ClipboardCheck className="h-5 w-5 text-blue-600" />}
-              label="Pending Reviews"
-              value={overview?.pendingReviews ?? 0}
+              label={t("myPerformance.pendingReviews")}
+              value={number(overview?.pendingReviews ?? 0)}
               linkTo="/reviews/my"
-              linkLabel="View reviews"
+              linkLabel={t("myPerformance.viewReviews")}
               color="bg-blue-50"
             />
             <QuickStatCard
               icon={<Target className="h-5 w-5 text-green-600" />}
-              label="Goal Completion"
-              value={`${overview?.goalCompletionRate ?? 0}%`}
+              label={t("myPerformance.goalCompletion")}
+              value={new Intl.NumberFormat(i18n.resolvedLanguage,{style:"percent",maximumFractionDigits:1}).format((overview?.goalCompletionRate??0)/100)}
               linkTo="/my/goals"
-              linkLabel="View goals"
+              linkLabel={t("myPerformance.viewGoals")}
               color="bg-green-50"
             />
             <QuickStatCard
               icon={<Users className="h-5 w-5 text-purple-600" />}
-              label="Upcoming 1-on-1s"
-              value={upcomingMeetings.length}
+              label={t("myPerformance.upcomingMeetings")}
+              value={meetingsError||meetingsLoading?"—":number(upcomingMeetings.length)}
               linkTo="/my/one-on-ones"
-              linkLabel="View meetings"
+              linkLabel={t("myPerformance.viewMeetings")}
               color="bg-purple-50"
             />
             <QuickStatCard
               icon={<MessageSquare className="h-5 w-5 text-amber-600" />}
-              label="Feedback Received"
-              value={overview?.feedbackCount ?? 0}
+              label={t("myPerformance.feedbackReceived")}
+              value={number(overview?.feedbackCount ?? 0)}
               linkTo="/my/feedback"
-              linkLabel="View feedback"
+              linkLabel={t("myPerformance.viewFeedback")}
               color="bg-amber-50"
             />
           </div>
@@ -130,16 +130,16 @@ export function MyPerformancePage() {
             {/* Upcoming 1-on-1s */}
             <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">Upcoming 1-on-1s</h2>
+                <h2 className="text-lg font-semibold text-gray-900">{t("myPerformance.upcomingMeetings")}</h2>
                 <Link
                   to="/my/one-on-ones"
                   className="text-sm text-brand-600 hover:text-brand-700"
                 >
-                  View all
+                  {t("myPerformance.viewAll")}
                 </Link>
               </div>
-              {upcomingMeetings.length === 0 ? (
-                <p className="text-sm text-gray-400">No upcoming meetings.</p>
+              {meetingsLoading?<p role="status">{t("common.loading")}</p>:meetingsError?<p role="alert">{t("myPerformance.meetingsError")}</p>:upcomingMeetings.length === 0 ? (
+                <p className="text-sm text-gray-400">{t("myPerformance.noMeetings")}</p>
               ) : (
                 <div className="space-y-3">
                   {upcomingMeetings.map((m: any) => (
@@ -152,7 +152,7 @@ export function MyPerformancePage() {
                       <div className="flex-1">
                         <p className="text-sm font-medium text-gray-900">{m.title}</p>
                         <p className="text-xs text-gray-500">
-                          {new Date(m.scheduled_at).toLocaleDateString()} - {m.duration_minutes}min
+                          {formatDate(m.scheduled_at,i18n.resolvedLanguage)} · {new Intl.NumberFormat(i18n.resolvedLanguage,{style:"unit",unit:"minute",unitDisplay:"short"}).format(m.duration_minutes)}
                         </p>
                       </div>
                       <ArrowRight className="h-4 w-4 text-gray-300" />
@@ -165,26 +165,26 @@ export function MyPerformancePage() {
             {/* Recent Feedback */}
             <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">Recent Feedback</h2>
+                <h2 className="text-lg font-semibold text-gray-900">{t("myPerformance.recentFeedback")}</h2>
                 <Link
                   to="/my/feedback"
                   className="text-sm text-brand-600 hover:text-brand-700"
                 >
-                  View all
+                  {t("myPerformance.viewAll")}
                 </Link>
               </div>
-              {recentFeedback.length === 0 ? (
-                <p className="text-sm text-gray-400">No feedback received yet.</p>
+              {feedbackLoading?<p role="status">{t("common.loading")}</p>:feedbackError?<p role="alert">{t("myPerformance.feedbackError")}</p>:recentFeedback.length === 0 ? (
+                <p className="text-sm text-gray-400">{t("myPerformance.noFeedback")}</p>
               ) : (
                 <div className="space-y-3">
                   {recentFeedback.map((f: any) => (
                     <div key={f.id} className="rounded-lg px-3 py-2 hover:bg-gray-50">
                       <div className="flex items-center gap-2">
                         <StatusBadge colorClass="bg-pink-50 text-pink-600" className="px-2">
-                          {f.type}
+                          {t(`myFeedback.types.${f.type}`,{defaultValue:f.type})}
                         </StatusBadge>
                         <span className="text-xs text-gray-400">
-                          from {f.is_anonymous ? "Anonymous" : `User #${f.from_user_id}`}
+                          {t("myFeedback.fromUser",{name:f.is_anonymous?t("myFeedback.anonymous"):f.from_user_name||t("myFeedback.userNumber",{id:number(f.from_user_id)})})}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-gray-700 line-clamp-2">{f.message}</p>
@@ -211,7 +211,8 @@ function ReleasedOutcomesSection({
   isLoading: boolean;
   error: unknown;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rating=(value:number)=>new Intl.NumberFormat(i18n.resolvedLanguage,{maximumFractionDigits:2}).format(value);
 
   return (
     <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm" aria-labelledby="released-outcomes-heading">
@@ -275,23 +276,23 @@ function ReleasedOutcomesSection({
                         {outcome.cycle_name ?? t("reviewOutcome.releasedReview")}
                       </p>
                       <p className="mt-1 text-xs text-gray-500">
-                        {t("reviewOutcome.releasedOnShort", { date: formatDate(outcome.released_at) })}
+                        {t("reviewOutcome.releasedOnShort", { date: formatDate(outcome.released_at,i18n.resolvedLanguage) })}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
                       <span
                         className="inline-block rounded-lg bg-brand-50 px-2.5 py-1 text-lg font-bold text-brand-700"
                         aria-label={t("reviewOutcome.effectiveRatingAria", {
-                          rating: effectiveRating.toFixed(2),
+                          rating: rating(effectiveRating),
                         })}
                       >
-                        {effectiveRating.toFixed(2).replace(/\.00$/, "")}
+                        {rating(effectiveRating)}
                         <span className="text-xs font-medium text-gray-500">/5</span>
                       </span>
                       {ratingWasCorrected && (
                         <p className="mt-1 text-xs text-gray-500">
                           {t("reviewOutcome.originalRatingShort", {
-                            rating: originalRating.toFixed(2).replace(/\.00$/, ""),
+                            rating: rating(originalRating),
                           })}
                         </p>
                       )}
@@ -303,7 +304,7 @@ function ReleasedOutcomesSection({
                       {outcome.appeal_status
                         ? t(`reviewOutcome.appealStatus.${outcome.appeal_status}`)
                         : appealOpen
-                          ? t("reviewOutcome.appealBy", { date: formatDate(outcome.appeal_deadline_at) })
+                          ? t("reviewOutcome.appealBy", { date: formatDate(outcome.appeal_deadline_at,i18n.resolvedLanguage) })
                           : t("reviewOutcome.appealWindowClosed")}
                     </div>
                     <ArrowRight className="h-4 w-4 shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600 motion-reduce:transform-none" aria-hidden="true" />

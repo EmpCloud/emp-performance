@@ -1515,5 +1515,24 @@
     "error": "Failed to send feedback. Your message is kept; please try again.",
     "selectRecipient": "Select a recipient",
     "usersError": "Could not load employees."
+  },
+  "myPerformance": {
+    "title": "My Performance",
+    "subtitle": "Your performance overview at a glance.",
+    "overviewError": "Unable to load performance overview. Please try again later.",
+    "pendingReviews": "Pending Reviews",
+    "goalCompletion": "Goal Completion",
+    "upcomingMeetings": "Upcoming 1-on-1s",
+    "feedbackReceived": "Feedback Received",
+    "viewReviews": "View reviews",
+    "viewGoals": "View goals",
+    "viewMeetings": "View meetings",
+    "viewFeedback": "View feedback",
+    "recentFeedback": "Recent Feedback",
+    "viewAll": "View all",
+    "noMeetings": "No upcoming meetings.",
+    "noFeedback": "No feedback received yet.",
+    "meetingsError": "Unable to load upcoming meetings.",
+    "feedbackError": "Unable to load recent feedback."
   }
 }
