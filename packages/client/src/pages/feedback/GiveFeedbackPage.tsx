@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Send } from "lucide-react";
 import { apiGet, apiPost } from "@/api/client";
 import { useAuthStore } from "@/lib/auth-store";
@@ -14,6 +14,9 @@ interface OrgUser {
 
 export function GiveFeedbackPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const returnToWall = params.get("returnTo") === "wall";
+  const cache = useQueryClient();
   const currentUser = useAuthStore((s) => s.user);
   const [toUserId, setToUserId] = useState("");
   const [type, setType] = useState("kudos");
@@ -34,7 +37,8 @@ export function GiveFeedbackPage() {
     mutationFn: (body: any) => apiPost("/feedback", body),
     onSuccess: () => {
       toast.success("Feedback sent successfully!");
-      navigate("/feedback");
+      void cache.invalidateQueries({ queryKey: ["feedback"] });
+      navigate(returnToWall ? "/feedback/wall" : "/feedback");
     },
     onError: (err: any) =>
       toast.error(err.response?.data?.error?.message || "Failed to send feedback"),
@@ -61,6 +65,7 @@ export function GiveFeedbackPage() {
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate(-1)}
+          aria-label="Back"
           className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -78,8 +83,9 @@ export function GiveFeedbackPage() {
         className="mt-6 max-w-xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4"
       >
         <div>
-          <label className="block text-sm font-medium text-gray-700">Recipient <span className="text-red-500">*</span></label>
+          <label htmlFor="feedback-recipient" className="block text-sm font-medium text-gray-700">Recipient <span className="text-red-500">*</span></label>
           <select
+            id="feedback-recipient" name="feedback-recipient"
             value={toUserId}
             onChange={(e) => setToUserId(e.target.value)}
             required
@@ -96,8 +102,9 @@ export function GiveFeedbackPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Type</label>
+            <label htmlFor="feedback-type" className="block text-sm font-medium text-gray-700">Type</label>
             <select
+              id="feedback-type" name="feedback-type"
               value={type}
               onChange={(e) => setType(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -108,8 +115,9 @@ export function GiveFeedbackPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Visibility</label>
+            <label htmlFor="feedback-visibility" className="block text-sm font-medium text-gray-700">Visibility</label>
             <select
+              id="feedback-visibility" name="feedback-visibility"
               value={visibility}
               onChange={(e) => setVisibility(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -122,11 +130,13 @@ export function GiveFeedbackPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Message</label>
+          <label htmlFor="feedback-message" className="block text-sm font-medium text-gray-700">Message</label>
           <textarea
+            id="feedback-message" name="feedback-message"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
+            maxLength={5000}
             required
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             placeholder="Write your feedback..."
@@ -134,8 +144,9 @@ export function GiveFeedbackPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Tags</label>
+          <label htmlFor="feedback-tags" className="block text-sm font-medium text-gray-700">Tags</label>
           <input
+            id="feedback-tags" name="feedback-tags"
             value={tagsStr}
             onChange={(e) => setTagsStr(e.target.value)}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"

@@ -232,6 +232,8 @@ export async function listAll(
 export async function getPublicWall(
   orgId: number,
   params?: { page?: number; limit?: number; search?: string },
+  actorUserId?: number,
+  actorRole?: string,
 ) {
   const db = getDB();
   const result = await db.findMany<Feedback>("continuous_feedback", {
@@ -246,7 +248,8 @@ export async function getPublicWall(
     searchFields: FEEDBACK_SEARCH_FIELDS,
   });
   // Never expose the giver for anonymous kudos on the public wall (#F2).
-  return { ...result, data: await withUserNames(orgId, sanitizeMany(result.data)) };
+  const manageable = result.data.map(row => ({ ...row, can_manage: row.from_user_id === actorUserId || FEEDBACK_ADMIN_ROLES.has(actorRole ?? "") }));
+  return { ...result, data: await withUserNames(orgId, sanitizeMany(manageable)) };
 }
 
 export async function getFeedback(

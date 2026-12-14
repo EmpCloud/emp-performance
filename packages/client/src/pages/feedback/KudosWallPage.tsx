@@ -1,169 +1,95 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { Heart, MessageSquare, Lightbulb, Loader2, Search, Send } from "lucide-react";
-import { apiGet } from "@/api/client";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Heart, Search, Send, Pencil, Trash2, Loader2 } from "lucide-react";
+import { apiGet, apiPut, apiDelete } from "@/api/client";
+import { useAuthStore } from "@/lib/auth-store";
 import { formatDate } from "@/lib/utils";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Pagination } from "@/components/Pagination";
-import { EmptyState } from "@/components/EmptyState";
+import "./kudos-wall.css";
 
 interface FeedbackItem {
-  id: string;
-  from_user_id: number | null;
-  from_user_name: string | null;
-  to_user_id: number;
-  to_user_name: string | null;
-  type: string;
-  visibility: string;
-  message: string;
-  tags: string | string[] | null;
-  is_anonymous: boolean;
-  created_at: string;
+  id: string; from_user_id: number | null; from_user_name: string | null;
+  to_user_id: number; to_user_name: string | null; type: string; message: string;
+  tags: string | string[] | null; is_anonymous: boolean; created_at: string; can_manage?: boolean;
 }
-
-interface PaginatedFeedback {
-  data: FeedbackItem[];
-  total: number;
-  page: number;
-  perPage: number;
-  totalPages: number;
+interface FeedbackPage { data: FeedbackItem[]; total: number; page: number; perPage: number; totalPages: number; }
+function parseTags(value: FeedbackItem["tags"]): string[] {
+  try { const tags: unknown = typeof value === "string" ? JSON.parse(value) : value;
+    return Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === "string") : [];
+  } catch { return []; }
 }
-
-const TYPE_CONFIG: Record<string, { icon: typeof Heart; color: string; label: string }> = {
-  kudos: { icon: Heart, color: "bg-pink-50 text-pink-600", label: "Kudos" },
-  constructive: { icon: MessageSquare, color: "bg-blue-50 text-blue-600", label: "Constructive" },
-  general: { icon: Lightbulb, color: "bg-amber-50 text-amber-600", label: "General" },
-};
-
-function parseTags(tags: string | string[] | null): string[] {
-  if (!tags) return [];
-  if (Array.isArray(tags)) return tags;
-  try { return JSON.parse(tags); } catch { return []; }
-}
+const admins = new Set(["super_admin", "org_admin", "hr_admin", "hr_manager"]);
 
 export function KudosWallPage() {
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["feedback", "wall", search, page],
-    queryFn: () =>
-      apiGet<PaginatedFeedback>("/feedback/wall", {
-        page,
-        perPage: 20,
-        ...(search && { search }),
-      }),
+  const { t, i18n } = useTranslation();
+  const user = useAuthStore(state => state.user);
+  const cache = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const search = params.get("search") || "";
+  const pageValue = Number(params.get("page") || 1);
+  const page = Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1;
+  const [input, setInput] = useState(search);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const update = (values: Record<string, string>) => setParams(current => {
+    const next = new URLSearchParams(current); next.delete("page");
+    Object.entries(values).forEach(([key,value]) => value ? next.set(key,value) : next.delete(key)); return next;
   });
-
-  const wall = data?.data?.data ?? [];
-  const pagination = data?.data;
-
-  return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Kudos Wall</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Celebrate the great work happening across the organization.
-          </p>
-        </div>
-        <Link
-          to="/feedback/give"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          <Send className="h-4 w-4" />
-          Give Kudos
-        </Link>
-      </div>
-
-      <div className="mt-6">
-        <div className="relative w-fit">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search the wall..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          />
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div className="mt-8 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-        </div>
-      ) : wall.length === 0 ? (
-        <EmptyState
-          icon={Heart}
-          title="The wall is empty"
-          description="Public feedback and kudos will show up here."
-          className="mt-8"
-        />
-      ) : (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {wall.map((item) => {
-            const cfg = TYPE_CONFIG[item.type] || TYPE_CONFIG.kudos;
-            const Icon = cfg.icon;
-            const tags = parseTags(item.tags);
-            return (
-              <div
-                key={item.id}
-                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${cfg.color}`}>
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <StatusBadge colorClass={cfg.color} className="px-2">
-                    {cfg.label}
-                  </StatusBadge>
-                  <span className="ml-auto text-xs text-gray-400">
-                    {formatDate(item.created_at)}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm text-gray-700">{item.message}</p>
-                <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
-                  <span className="font-medium text-gray-700">
-                    {item.is_anonymous || item.from_user_id == null
-                      ? "Anonymous"
-                      : item.from_user_name || `User #${item.from_user_id}`}
-                  </span>
-                  <span className="text-gray-300">-&gt;</span>
-                  <span className="font-medium text-gray-700">
-                    {item.to_user_name || `User #${item.to_user_id}`}
-                  </span>
-                </div>
-                {tags.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {pagination && (
-        <Pagination
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          total={pagination.total}
-          onPageChange={setPage}
-        />
-      )}
-    </div>
-  );
+  useEffect(() => { setInput(search); setEditing(null); setDeleting(null); }, [search,page]);
+  useEffect(() => { if (editing) editor.current?.focus(); }, [editing]);
+  const query = useQuery({
+    queryKey: ["feedback", "wall", user?.empcloudOrgId, user?.empcloudUserId, search, page],
+    queryFn: async () => {
+      const result = await apiGet<FeedbackPage>("/feedback/wall", { page, perPage: 12, ...(search ? { search } : {}) });
+      if (!result.success || !result.data) throw new Error("Wall unavailable"); return result.data;
+    }, retry: 1,
+  });
+  useEffect(() => {
+    if (!query.isSuccess || query.isFetching || !query.data) return;
+    const last = Math.max(1,query.data.totalPages);
+    if (page > last) setParams(current => { const next = new URLSearchParams(current); next.set("page",String(last)); return next; }, { replace: true });
+  }, [query.isSuccess,query.isFetching,query.data,page,setParams]);
+  const save = useMutation({
+    mutationFn: ({ id, text }: { id: string; text: string }) => apiPut(`/feedback/${id}`, { message: text }),
+    onSuccess: () => { setEditing(null); setNotice(t("kudosWall.saved")); void cache.invalidateQueries({ queryKey: ["feedback"] }); },
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => apiDelete(`/feedback/${id}`),
+    onSuccess: () => { setDeleting(null); setNotice(t("kudosWall.deleted")); void cache.invalidateQueries({ queryKey: ["feedback"] }); },
+  });
+  const busy = save.isPending || remove.isPending;
+  const reset = () => { save.reset(); remove.reset(); setNotice(""); };
+  return <div className="kudos-workspace">
+    <header className="kudos-heading"><span className="kudos-heading-icon"><Heart size={25} aria-hidden="true" /></span><div><h1>{t("nav.kudosWall")}</h1><p>{t("kudosWall.subtitle")}</p></div><Link className="kudos-primary" to="/feedback/give?returnTo=wall"><Send size={16} aria-hidden="true" />{t("kudosWall.give")}</Link></header>
+    <section className="kudos-panel" aria-labelledby="wall-heading">
+      <div className="kudos-toolbar"><form role="search" onSubmit={event => { event.preventDefault(); update({search: input.trim()}); }}><label className="kudos-search"><Search size={17} aria-hidden="true" /><input name="wall-search" aria-label={t("kudosWall.search")} placeholder={t("kudosWall.search")} value={input} onChange={event => setInput(event.target.value)} /><button type="submit" disabled={busy}>{t("myGoals.searchAction")}</button></label></form><span className="kudos-public">{t("kudosWall.public")}</span></div>
+      <div className="kudos-list-heading"><h2 id="wall-heading">{t("kudosWall.recent")}</h2><span role="status">{query.isPending ? t("common.loading") : !query.isError && t("kudosWall.count",{count:query.data?.total ?? 0})}</span></div>
+      <p className="kudos-notice" role="status">{notice}</p>
+      {query.isPending ? <div className="kudos-state" role="status"><Loader2 className="animate-spin" aria-hidden="true" />{t("common.loading")}</div>
+      : query.isError ? <div className="kudos-state" role="alert"><h3>{t("kudosWall.loadError")}</h3><button disabled={query.isFetching} onClick={() => void query.refetch()}>{t("myReviews.retry")}</button></div>
+      : !query.data?.data.length ? <div className="kudos-state"><Heart size={30} aria-hidden="true" /><h3>{t(search ? "kudosWall.noResults" : "kudosWall.empty")}</h3><p>{t(search ? "kudosWall.searchHelp" : "kudosWall.emptyHelp")}</p>{search && <button onClick={() => update({search:""})}>{t("myGoals.clearFilters")}</button>}</div>
+      : <div className="kudos-grid">{query.data.data.map(item => {
+        const canManage = item.can_manage ?? (admins.has(user?.role ?? "") || (item.from_user_id != null && item.from_user_id === user?.empcloudUserId));
+        const sender = item.is_anonymous || item.from_user_id == null ? t("myFeedback.anonymous") : item.from_user_name || t("myFeedback.userNumber",{id:item.from_user_id});
+        const recipient = item.to_user_name || t("myFeedback.userNumber",{id:item.to_user_id});
+        return <article className="kudos-card" key={item.id} aria-label={t("kudosWall.postFor",{name:recipient})}>
+          <div className="kudos-card-heading"><span className="kudos-recipient-avatar" aria-hidden="true">{recipient.split(" ").map(word => word[0]).slice(0,2).join("")}</span><div><h3>{recipient}</h3><span>{t("myFeedback.types."+item.type,{defaultValue:item.type})}</span></div><time dateTime={item.created_at}>{formatDate(item.created_at,i18n.resolvedLanguage)}</time></div>
+          {editing === item.id ? <form className="kudos-editor" onSubmit={event => { event.preventDefault(); if(message.trim()) save.mutate({id:item.id,text:message.trim()}); }}>
+            <label htmlFor={`message-${item.id}`}>{t("kudosWall.message")}</label><textarea ref={editor} id={`message-${item.id}`} name="message" required maxLength={5000} value={message} onChange={event => setMessage(event.target.value)} disabled={save.isPending} />
+            {save.isError && <p role="alert" className="kudos-error">{t("kudosWall.saveError")}</p>}
+            <div className="kudos-edit-actions"><button type="button" disabled={save.isPending} onClick={() => setEditing(null)}>{t("common.cancel")}</button><button className="kudos-primary" disabled={save.isPending || !message.trim()}>{save.isPending ? t("kudosWall.saving") : t("kudosWall.save")}</button></div>
+          </form> : <div className="kudos-message-block"><p id={`post-message-${item.id}`} className={`kudos-message ${item.message.length > 350 && !expanded.includes(item.id) ? "kudos-clamped" : ""}`}>{item.message}</p>{item.message.length > 350 && <button className="kudos-read-more" aria-expanded={expanded.includes(item.id)} aria-controls={`post-message-${item.id}`} onClick={() => setExpanded(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current,item.id])}>{t(expanded.includes(item.id) ? "kudosWall.showLess" : "kudosWall.showMore")}</button>}</div>}
+          <div className="kudos-tags">{parseTags(item.tags).map((tag,index) => <span key={`${tag}-${index}`}>#{tag}</span>)}</div>
+          <footer className="kudos-card-footer"><span className="kudos-sender">{t("kudosWall.from")} <strong>{sender}</strong></span>{canManage && <div className="kudos-card-actions"><button disabled={busy} aria-label={t("kudosWall.editFor",{name:recipient})} onClick={() => {reset(); setDeleting(null); setMessage(item.message); setEditing(item.id);}}><Pencil size={14} aria-hidden="true" />{t("common.edit")}</button><button disabled={busy} aria-label={t("kudosWall.deleteFor",{name:recipient})} onClick={() => {reset(); setEditing(null); setDeleting(item.id);}}><Trash2 size={14} aria-hidden="true" />{t("common.delete")}</button></div>}</footer>
+          {deleting === item.id && <div className="kudos-delete" role="group" aria-label={t("kudosWall.deleteTitle")}><strong>{t("kudosWall.deleteTitle")}</strong><p>{t("kudosWall.deleteHelp")}</p>{remove.isError && <p className="kudos-error" role="alert">{t("kudosWall.deleteError")}</p>}<div className="kudos-edit-actions"><button autoFocus disabled={remove.isPending} onClick={() => setDeleting(null)}>{t("common.cancel")}</button><button className="kudos-danger" disabled={remove.isPending} onClick={() => remove.mutate(item.id)}>{remove.isPending ? t("kudosWall.deleting") : t("kudosWall.confirmDelete")}</button></div></div>}
+        </article>;
+      })}</div>}
+      {query.data && !query.isError && query.data.totalPages > 1 && <nav className="kudos-pagination" aria-label={t("nav.kudosWall")}><span>{t("myReviews.pageSummary",{page,total:query.data.totalPages})}</span><div><button disabled={page<=1 || query.isFetching || busy} onClick={() => update({page:String(page-1)})}>{t("myReviews.previous")}</button><button disabled={page>=query.data.totalPages || query.isFetching || busy} onClick={() => update({page:String(page+1)})}>{t("myReviews.next")}</button></div></nav>}
+    </section>
+  </div>;
 }
