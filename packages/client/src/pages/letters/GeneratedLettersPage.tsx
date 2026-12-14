@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -51,11 +52,11 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 const TYPE_LABELS: Record<string, string> = {
-  appraisal: "Appraisal",
-  increment: "Increment",
-  promotion: "Promotion",
-  confirmation: "Confirmation",
-  warning: "Warning",
+  get appraisal() { return tr("Appraisal"); },
+  get increment() { return tr("Increment"); },
+  get promotion() { return tr("Promotion"); },
+  get confirmation() { return tr("Confirmation"); },
+  get warning() { return tr("Warning"); },
 };
 
 async function downloadLetter(letter: GeneratedPerformanceLetter) {
@@ -69,6 +70,7 @@ async function downloadLetter(letter: GeneratedPerformanceLetter) {
 }
 
 export function GeneratedLettersPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { t, i18n } = useTranslation();
@@ -205,8 +207,8 @@ export function GeneratedLettersPage() {
       {/* Generate Form */}
       {showGenerate && (
         <div id="letter-generator" className="gl-generator">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Generate Letter</h2>
-          {(usersError || templatesError) && <div role="alert" className="gl-error">Unable to load employees or templates. <button className="gl-secondary" onClick={() => {void retryUsers();void retryTemplates();}}>Try again</button></div>}
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">{tr("Generate Letter")}</h2>
+          {(usersError || templatesError) && <div role="alert" className="gl-error">{tr("Unable to load employees or templates.")}{" "}<button className="gl-secondary" onClick={() => {void retryUsers();void retryTemplates();}}>{tr("Try again")}</button></div>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -219,8 +221,7 @@ export function GeneratedLettersPage() {
             className="space-y-4"
           >
             <div>
-              <label htmlFor="gen-employee" className="block text-sm font-medium text-gray-700 mb-1">
-                Employee <span className="text-red-500">*</span>
+              <label htmlFor="gen-employee" className="block text-sm font-medium text-gray-700 mb-1">{tr("Employee")}{" "}<span className="text-red-500">*</span>
               </label>
               <select id="gen-employee"
                 value={genEmployeeId}
@@ -228,7 +229,7 @@ export function GeneratedLettersPage() {
                 required
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="">— Select an employee —</option>
+                <option value="">{tr("— Select an employee —")}</option>
                 {orgUsers.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.full_name} ({u.email})
@@ -239,9 +240,7 @@ export function GeneratedLettersPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="gen-type" className="block text-sm font-medium text-gray-700 mb-1">
-                  Letter Type
-                </label>
+                <label htmlFor="gen-type" className="block text-sm font-medium text-gray-700 mb-1">{tr("Letter Type")}</label>
                 <select id="gen-type"
                   value={genTypeFilter}
                   onChange={(e) => {
@@ -250,7 +249,7 @@ export function GeneratedLettersPage() {
                   }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">All types</option>
+                  <option value="">{tr("All types")}</option>
                   {Object.entries(TYPE_LABELS).map(([key, label]) => (
                     <option key={key} value={key}>
                       {label}
@@ -260,8 +259,7 @@ export function GeneratedLettersPage() {
               </div>
 
               <div>
-                <label htmlFor="gen-template" className="block text-sm font-medium text-gray-700 mb-1">
-                  Template <span className="text-red-500">*</span>
+                <label htmlFor="gen-template" className="block text-sm font-medium text-gray-700 mb-1">{tr("Template")}{" "}<span className="text-red-500">*</span>
                 </label>
                 <select id="gen-template"
                   value={genTemplateId}
@@ -273,14 +271,14 @@ export function GeneratedLettersPage() {
                   <option value="">
                     {visibleTemplates.length === 0
                       ? genTypeFilter
-                        ? `No ${TYPE_LABELS[genTypeFilter] ?? genTypeFilter} templates yet`
-                        : "No templates yet"
-                      : "— Select a template —"}
+                        ? tr("No {{value0}} templates yet", {value0: TYPE_LABELS[genTypeFilter] ?? genTypeFilter})
+                        : tr("No templates yet")
+                      : tr("— Select a template —")}
                   </option>
                   {visibleTemplates.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name} ({TYPE_LABELS[t.type] ?? t.type})
-                      {t.is_default ? " · default" : ""}
+                      {t.is_default ? tr(" · default") : ""}
                     </option>
                   ))}
                 </select>
@@ -290,25 +288,19 @@ export function GeneratedLettersPage() {
                       to="/letters/templates"
                       className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-700"
                     >
-                      <Settings className="h-3 w-3" />
-                      Manage templates
-                    </Link>{" "}
-                    to add one before generating.
-                  </p>
+                      <Settings className="h-3 w-3" />{tr("Manage templates")}</Link>{" "}{tr("to add one before generating.")}</p>
                 )}
               </div>
             </div>
 
             <div>
-              <label htmlFor="gen-cycle" className="block text-sm font-medium text-gray-700 mb-1">
-                Review Cycle (optional)
-              </label>
+              <label htmlFor="gen-cycle" className="block text-sm font-medium text-gray-700 mb-1">{tr("Review Cycle (optional)")}</label>
               <select id="gen-cycle"
                 value={genCycleId}
                 onChange={(e) => setGenCycleId(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="">— No cycle —</option>
+                <option value="">{tr("— No cycle —")}</option>
                 {cycles.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -324,17 +316,13 @@ export function GeneratedLettersPage() {
                 disabled={generateMutation.isPending}
                 onClick={() => setShowGenerate(false)}
                 className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
+              >{tr("Cancel")}</button>
               <button
                 type="submit"
                 disabled={generateMutation.isPending || !genEmployeeId || !genTemplateId}
                 className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
               >
-                {generateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Generate
-              </button>
+                {generateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{tr("Generate")}</button>
             </div>
           </form>
         </div>
@@ -359,11 +347,9 @@ export function GeneratedLettersPage() {
               >
                 {TYPE_LABELS[viewingLetter.type] ?? viewingLetter.type}
               </StatusBadge>
-              <span className="text-xs text-gray-400">
-                Employee #{viewingLetter.employee_id}
+              <span className="text-xs text-gray-400">{tr("Employee #")}{viewingLetter.employee_id}
               </span>
-              <span className="text-xs text-gray-400">
-                Generated {formatDate(viewingLetter.created_at, i18n.resolvedLanguage)}
+              <span className="text-xs text-gray-400">{tr("Generated")}{" "}{formatDate(viewingLetter.created_at, i18n.resolvedLanguage)}
               </span>
             </div>
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
@@ -378,18 +364,14 @@ export function GeneratedLettersPage() {
                 onClick={() => downloadMutation.mutate(viewingLetter)}
                 className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
-                <Download className="h-4 w-4" />
-                Download
-              </button>
+                <Download className="h-4 w-4" />{tr("Download")}</button>
               {!viewingLetter.sent_at && !viewingLetter.voided_at && (
                 <button
                   onClick={() => regenerateMutation.mutate(viewingLetter.id)}
                   disabled={regenerateMutation.isPending}
                   className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 >
-                  <RefreshCw className="h-4 w-4" />
-                  Regenerate
-                </button>
+                  <RefreshCw className="h-4 w-4" />{tr("Regenerate")}</button>
               )}
               {!viewingLetter.voided_at && (
                 <button
@@ -397,9 +379,9 @@ export function GeneratedLettersPage() {
                     preview.current?.close();
                     if (
                       await confirm({
-                        title: "Void letter?",
-                        message: "Void this letter? This cannot be undone.",
-                        confirmLabel: "Void",
+                        title: tr("Void letter?"),
+                        message: tr("Void this letter? This cannot be undone."),
+                        confirmLabel: tr("Void"),
                         variant: "danger",
                       })
                     ) {
@@ -410,9 +392,7 @@ export function GeneratedLettersPage() {
                   disabled={voidMutation.isPending}
                   className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                 >
-                  <Ban className="h-4 w-4" />
-                  Void
-                </button>
+                  <Ban className="h-4 w-4" />{tr("Void")}</button>
               )}
               {!viewingLetter.sent_at && !viewingLetter.voided_at && (
                 <button
@@ -422,9 +402,7 @@ export function GeneratedLettersPage() {
                   }}
                   className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
                 >
-                  <Send className="h-4 w-4" />
-                  Send
-                </button>
+                  <Send className="h-4 w-4" />{tr("Send")}</button>
               )}
             </div>
           </div>
@@ -441,7 +419,7 @@ export function GeneratedLettersPage() {
         {isLoading?<div className="letters-state" role="status"><Loader2 className="animate-spin" aria-hidden="true"/>{t("common.loading")}</div>:isError?<div className="letters-state" role="alert"><h3>{t("generatedLettersUI.loadError")}</h3><p>{t("generatedLettersUI.retryHelp")}</p><button disabled={isFetching} onClick={() => void refetch()}>{t("myReviews.retry")}</button></div>:!letters.length?<div className="letters-state"><span className="letters-empty-icon" aria-hidden="true"><FileText size={28}/></span><h3>{t(filtered?"generatedLettersUI.filteredEmpty":"generatedLettersUI.empty")}</h3><p>{t(filtered?"generatedLettersUI.filterHelp":"generatedLettersUI.emptyHelp")}</p>{filtered?<button onClick={clearFilters}>{t("myGoals.clearFilters")}</button>:<button className="gl-primary" onClick={() => {setShowGenerate(true);generateMutation.reset();}}><Plus size={15} aria-hidden="true"/>{t("generatedLettersUI.generateLetter")}</button>}</div>:<div className="gl-list">{letters.map(letter => {
           const name=orgUsers.find(person => person.id===letter.employee_id)?.full_name || t("generatedLettersUI.employeeNumber",{id:letter.employee_id});
           const status=letter.voided_at?"voided":letter.sent_at?"sent":"draft";
-          return <article key={letter.id} className="gl-letter"><span className="gl-letter-icon" aria-hidden="true"><FileText size={21}/></span><div className="gl-identity"><h3>{name}<span className={`gl-status ${status}`}>{t(`generatedLettersUI.status.${status}`)}</span></h3><p><span className="gl-type">{t(`myLetters.types.${letter.type}`,{defaultValue:TYPE_LABELS[letter.type]||letter.type})}</span><span>{t("generatedLettersUI.generated")} <time dateTime={letter.created_at}>{formatDate(letter.created_at,i18n.resolvedLanguage)}</time></span></p></div><div className="gl-letter-actions"><button aria-label={t("generatedLettersUI.viewFor",{name})} onClick={() => {sendMutation.reset();regenerateMutation.reset();voidMutation.reset();setViewingLetter(letter);}}><Eye size={15} aria-hidden="true"/>{t("generatedLettersUI.view")}</button><button disabled={downloadMutation.isPending} aria-label={t("generatedLettersUI.downloadFor",{name})} onClick={() => downloadMutation.mutate(letter)}><Download size={15} aria-hidden="true"/><span>{t("generatedLettersUI.download")}</span></button>{status==="draft"&&<button className="gl-send" disabled={sendMutation.isPending} aria-label={t("generatedLettersUI.sendFor",{name})} onClick={() => sendMutation.mutate(letter.id)}><Send size={15} aria-hidden="true"/>{t("generatedLettersUI.send")}</button>}<DeleteRecordButton url={`/letters/${letter.id}`} queryKey="generated-letters" name={`letter for ${name}`} message="Delete this letter? The employee will no longer be able to access it in Performance. A copy already sent by email cannot be recalled."/></div></article>;
+          return <article key={letter.id} className="gl-letter"><span className="gl-letter-icon" aria-hidden="true"><FileText size={21}/></span><div className="gl-identity"><h3>{name}<span className={`gl-status ${status}`}>{t(`generatedLettersUI.status.${status}`)}</span></h3><p><span className="gl-type">{t(`myLetters.types.${letter.type}`,{defaultValue:TYPE_LABELS[letter.type]||letter.type})}</span><span>{t("generatedLettersUI.generated")} <time dateTime={letter.created_at}>{formatDate(letter.created_at,i18n.resolvedLanguage)}</time></span></p></div><div className="gl-letter-actions"><button aria-label={t("generatedLettersUI.viewFor",{name})} onClick={() => {sendMutation.reset();regenerateMutation.reset();voidMutation.reset();setViewingLetter(letter);}}><Eye size={15} aria-hidden="true"/>{t("generatedLettersUI.view")}</button><button disabled={downloadMutation.isPending} aria-label={t("generatedLettersUI.downloadFor",{name})} onClick={() => downloadMutation.mutate(letter)}><Download size={15} aria-hidden="true"/><span>{t("generatedLettersUI.download")}</span></button>{status==="draft"&&<button className="gl-send" disabled={sendMutation.isPending} aria-label={t("generatedLettersUI.sendFor",{name})} onClick={() => sendMutation.mutate(letter.id)}><Send size={15} aria-hidden="true"/>{t("generatedLettersUI.send")}</button>}<DeleteRecordButton url={`/letters/${letter.id}`} queryKey="generated-letters" name={`letter for ${name}`} message={tr("Delete this letter? The employee will no longer be able to access it in Performance. A copy already sent by email cannot be recalled.")}/></div></article>;
         })}</div>}
         {pagination && !isError && pagination.totalPages>1 && <nav className="letters-pagination" aria-label={t("generatedLettersUI.pagination")}><span>{t("myReviews.pageSummary",{page,total:pagination.totalPages})}</span><div><button disabled={page<=1||isFetching} onClick={() => setPage(page-1)}>{t("myReviews.previous")}</button><button disabled={page>=pagination.totalPages||isFetching} onClick={() => setPage(page+1)}>{t("myReviews.next")}</button></div></nav>}
       </section>

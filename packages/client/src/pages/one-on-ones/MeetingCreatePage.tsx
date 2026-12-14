@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ interface OrgUser {
 }
 
 export function MeetingCreatePage() {
+  useModuleLocale();
   const navigate = useNavigate();
   const [employeeId, setEmployeeId] = useState("");
   const [managerId, setManagerId] = useState("");
@@ -29,21 +31,21 @@ export function MeetingCreatePage() {
   const mutation = useMutation({
     mutationFn: (body: any) => apiPost("/meetings", body),
     onSuccess: (res: any) => {
-      toast.success("Meeting scheduled");
+      toast.success(tr("Meeting scheduled"));
       const id = res?.data?.id;
       navigate(id ? `/one-on-ones/${id}` : "/one-on-ones");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to schedule meeting"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to schedule meeting"))),
   });
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!employeeId) return toast.error("Select an employee");
-    if (!managerId) return toast.error("Select a manager");
+    if (!employeeId) return toast.error(tr("Select an employee"));
+    if (!managerId) return toast.error(tr("Select a manager"));
     if (managerId === employeeId)
-      return toast.error("Employee and manager must be different people");
-    if (!scheduledDate) return toast.error("Pick a date");
+      return toast.error(tr("Employee and manager must be different people"));
+    if (!scheduledDate) return toast.error(tr("Pick a date"));
     const isoLocal = `${scheduledDate}T${scheduledTime || "10:00"}:00`;
     const scheduledAt = new Date(isoLocal).toISOString();
     mutation.mutate({
@@ -65,8 +67,8 @@ export function MeetingCreatePage() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Schedule Meeting</h1>
-          <p className="mt-1 text-sm text-gray-500">Schedule a new 1-on-1 meeting.</p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Schedule Meeting")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Schedule a new 1-on-1 meeting.")}</p>
         </div>
       </div>
 
@@ -75,14 +77,14 @@ export function MeetingCreatePage() {
         className="mt-6 max-w-2xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4"
       >
         <div>
-          <label className="block text-sm font-medium text-gray-700">Employee <span className="text-red-500">*</span></label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Employee")}{" "}<span className="text-red-500">*</span></label>
           <select
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
             required
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
-            <option value="">— Select an employee —</option>
+            <option value="">{tr("— Select an employee —")}</option>
             {orgUsers.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.full_name} ({u.email})
@@ -92,14 +94,14 @@ export function MeetingCreatePage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Manager <span className="text-red-500">*</span></label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Manager")}{" "}<span className="text-red-500">*</span></label>
           <select
             value={managerId}
             onChange={(e) => setManagerId(e.target.value)}
             required
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
-            <option value="">— Select a manager —</option>
+            <option value="">{tr("— Select a manager —")}</option>
             {orgUsers.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.full_name} ({u.email})
@@ -109,7 +111,7 @@ export function MeetingCreatePage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Title <span className="text-red-500">*</span></label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Title")}{" "}<span className="text-red-500">*</span></label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -117,13 +119,13 @@ export function MeetingCreatePage() {
             minLength={2}
             maxLength={200}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            placeholder="e.g. Weekly check-in"
+            placeholder={tr("e.g. Weekly check-in")}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Date <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Date")}{" "}<span className="text-red-500">*</span></label>
             <input
               type="date"
               value={scheduledDate}
@@ -134,7 +136,7 @@ export function MeetingCreatePage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Time</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Time")}</label>
             <input
               type="time"
               value={scheduledTime}
@@ -143,7 +145,7 @@ export function MeetingCreatePage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Duration (min)</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Duration (min)")}</label>
             <select
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
@@ -166,15 +168,13 @@ export function MeetingCreatePage() {
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {mutation.isPending ? "Scheduling..." : "Schedule"}
+            {mutation.isPending ? tr("Scheduling...") : tr("Schedule")}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
             className="rounded-lg border border-gray-300 px-5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
+          >{tr("Cancel")}</button>
         </div>
       </form>
     </div>

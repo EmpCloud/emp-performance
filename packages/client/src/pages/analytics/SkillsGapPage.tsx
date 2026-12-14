@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/lib/auth-store";
 import "./skills-gap.css";
@@ -31,6 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 function GapBar({ current, required }: { current: number; required: number }) {
+  useModuleLocale();
   const { t } = useTranslation();
   const max = 5;
   const currentPct = Math.max(0,Math.min(100,(current / max) * 100));
@@ -38,7 +40,7 @@ function GapBar({ current, required }: { current: number; required: number }) {
   const hasGap = current < required;
 
   return (
-    <div className="sg-gap-bar relative h-4 w-full rounded-full bg-gray-100" role="img" aria-label={`Current ${current} out of 5; required ${required} out of 5`}>
+    <div className="sg-gap-bar relative h-4 w-full rounded-full bg-gray-100" role="img" aria-label={tr("Current {{value0}} out of 5; required {{value1}} out of 5", {value0: current, value1: required})}>
       <div
         className={cn(
           "absolute left-0 top-0 h-full rounded-full",
@@ -56,6 +58,7 @@ function GapBar({ current, required }: { current: number; required: number }) {
 }
 
 function IndividualView({ employeeId }: { employeeId: string }) {
+  useModuleLocale();
   const { t } = useTranslation();
   const user = useAuthStore(state => state.user);
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -96,7 +99,7 @@ function IndividualView({ employeeId }: { employeeId: string }) {
   const comparison = [...result.competencies].sort((a,b) => b.gap-a.gap).slice(0,8);
   return (
     <div className="sg-results">
-      <section className="sg-summary" aria-label="Skills overview"><div className="sg-summary-card"><span className="sg-summary-icon" aria-hidden="true"><Target size={23}/></span><div><p>{t("skillsGapAnalytics.overallReadiness")}</p><strong>{result.overallReadiness}%</strong></div></div><div className="sg-summary-card"><span className="sg-summary-icon amber" aria-hidden="true"><TrendingDown size={23}/></span><div><p>{t("skillsGapUI.needsDevelopment")}</p><strong>{result.competencies.filter(c => c.status === "gap").length}<small> / {result.competencies.length}</small></strong></div></div><div className="sg-summary-card"><span className="sg-summary-icon" aria-hidden="true"><TrendingUp size={23}/></span><div><p>{t("skillsGapUI.meetsTarget")}</p><strong>{result.competencies.filter(c => c.status !== "gap").length}<small> / {result.competencies.length}</small></strong></div></div></section>
+      <section className="sg-summary" aria-label={tr("Skills overview")}><div className="sg-summary-card"><span className="sg-summary-icon" aria-hidden="true"><Target size={23}/></span><div><p>{t("skillsGapAnalytics.overallReadiness")}</p><strong>{result.overallReadiness}%</strong></div></div><div className="sg-summary-card"><span className="sg-summary-icon amber" aria-hidden="true"><TrendingDown size={23}/></span><div><p>{t("skillsGapUI.needsDevelopment")}</p><strong>{result.competencies.filter(c => c.status === "gap").length}<small> / {result.competencies.length}</small></strong></div></div><div className="sg-summary-card"><span className="sg-summary-icon" aria-hidden="true"><TrendingUp size={23}/></span><div><p>{t("skillsGapUI.meetsTarget")}</p><strong>{result.competencies.filter(c => c.status !== "gap").length}<small> / {result.competencies.length}</small></strong></div></div></section>
       <section className="sg-panel" aria-labelledby="sg-comparison-heading"><header className="sg-panel-heading"><div><h2 id="sg-comparison-heading">{t("skillsGapUI.comparison")}</h2><p>{t("skillsGapUI.comparisonHelp",{count:comparison.length,total:result.competencies.length})}</p></div><span className="sg-legend"><i aria-hidden="true"/>{t("mySkillsGap.current")}<b aria-hidden="true"/>{t("mySkillsGap.required")}</span></header><ul className="sg-comparison">{comparison.map(comp => <li key={comp.competency_id}><div><strong>{comp.name}</strong><span>{comp.currentRating} / {comp.requiredRating}</span></div><GapBar current={comp.currentRating} required={comp.requiredRating}/></li>)}</ul></section>
       {/* Gap Table */}
       <div className="sg-panel sg-table-panel">
@@ -181,6 +184,7 @@ interface OrgDepartment {
 }
 
 export function SkillsGapPage() {
+  useModuleLocale();
   const { t } = useTranslation();
   const user = useAuthStore(state => state.user);
   const [params,setParams] = useSearchParams();
@@ -276,9 +280,7 @@ export function SkillsGapPage() {
                     <table className="w-full text-sm">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th scope="col" className="px-4 py-3 text-left font-medium text-gray-500">
-                            Competency
-                          </th>
+                          <th scope="col" className="px-4 py-3 text-left font-medium text-gray-500">{tr("Competency")}</th>
                           <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
                             {t("skillsGapAnalytics.avgCurrent")}
                           </th>
@@ -288,9 +290,7 @@ export function SkillsGapPage() {
                           <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
                             {t("skillsGapAnalytics.avgGap")}
                           </th>
-                          <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">
-                            Status
-                          </th>
+                          <th scope="col" className="px-4 py-3 text-center font-medium text-gray-500">{tr("Status")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">

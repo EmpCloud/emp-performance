@@ -20,13 +20,13 @@ export function notification(overrides: Partial<TestNotification> = {}): TestNot
 }
 
 /** Local browser fixtures: no credentials, real API calls, or database writes. */
-export async function mockShell(page: Page, role = "hr_admin") {
+export async function mockShell(page: Page, role = "hr_admin", language = "en") {
   const user = {
     id: 7, empcloudUserId: 7, empcloudOrgId: 1, orgId: 1,
     role, performanceProfileId: null, email: "admin@example.test",
     firstName: "Test", lastName: "Admin", orgName: "Test Organization",
   };
-  await page.addInitScript(() => localStorage.setItem("emp-performance-language", "en"));
+  await page.addInitScript((language) => localStorage.setItem("emp-performance-language", language), language);
   const state = {
     notifications: [] as TestNotification[],
     failPreview: false, failUnread: false, failMarkRead: false, failMarkAll: false, failDelete: false,

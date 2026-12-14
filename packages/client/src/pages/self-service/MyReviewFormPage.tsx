@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ function StarInput({
   value: number;
   onChange: (v: number) => void;
 }) {
+  useModuleLocale();
   const [hover, setHover] = useState(0);
 
   return (
@@ -48,6 +50,7 @@ function StarInput({
 }
 
 export function MyReviewFormPage() {
+  useModuleLocale();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -209,7 +212,7 @@ export function MyReviewFormPage() {
   if (!review) {
     return (
       <div className="py-12 text-center">
-        <p className="text-gray-500">Review not found.</p>
+        <p className="text-gray-500">{tr("Review not found.")}</p>
       </div>
     );
   }
@@ -228,12 +231,12 @@ export function MyReviewFormPage() {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {review.type === "self" ? "Self Assessment" : `${review.type} Review`}
+            {review.type === "self" ? tr("Self Assessment") : tr("{{value0}} Review", {value0: enumLabel(review.type)})}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
             {isSubmitted
-              ? "This review has been submitted."
-              : "Rate each competency and provide your assessment."}
+              ? tr("This review has been submitted.")
+              : tr("Rate each competency and provide your assessment.")}
           </p>
         </div>
       </div>
@@ -242,7 +245,7 @@ export function MyReviewFormPage() {
         {/* Competency ratings */}
         {competencies.length > 0 && (
           <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-6">
-            <h2 className="text-lg font-semibold text-gray-900">Competency Ratings</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{tr("Competency Ratings")}</h2>
             <div className="space-y-5">
               {competencies.map((comp) => {
                 const cr = competencyRatings[comp.id];
@@ -275,7 +278,7 @@ export function MyReviewFormPage() {
                       }
                       onBlur={() => saveCompetencyComment(comp.id)}
                       disabled={isSubmitted}
-                      placeholder="Add a comment (optional)"
+                      placeholder={tr("Add a comment (optional)")}
                       className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
                     />
                   </div>
@@ -287,11 +290,10 @@ export function MyReviewFormPage() {
 
         {/* Overall rating */}
         <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-5">
-          <h2 className="text-lg font-semibold text-gray-900">Overall Assessment</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Overall Assessment")}</h2>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Overall Rating <span className="text-red-500">*</span>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{tr("Overall Rating")}{" "}<span className="text-red-500">*</span>
             </label>
             <StarInput
               value={overallRating}
@@ -300,43 +302,38 @@ export function MyReviewFormPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Summary <span className="text-red-500">*</span>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Summary")}{" "}<span className="text-red-500">*</span>
             </label>
             <textarea
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               disabled={isSubmitted}
               rows={3}
-              placeholder="Provide an overall summary of the performance..."
+              placeholder={tr("Provide an overall summary of the performance...")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Key Strengths
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Key Strengths")}</label>
             <textarea
               value={strengths}
               onChange={(e) => setStrengths(e.target.value)}
               disabled={isSubmitted}
               rows={2}
-              placeholder="What are the key strengths demonstrated?"
+              placeholder={tr("What are the key strengths demonstrated?")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Areas for Improvement
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Areas for Improvement")}</label>
             <textarea
               value={improvements}
               onChange={(e) => setImprovements(e.target.value)}
               disabled={isSubmitted}
               rows={2}
-              placeholder="What areas need improvement?"
+              placeholder={tr("What areas need improvement?")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
             />
           </div>
@@ -345,9 +342,8 @@ export function MyReviewFormPage() {
         {/* Error */}
         {(saveDraftMutation.isError || submitMutation.isError) && (
           <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-            {(submitMutation.error as any)?.response?.data?.error?.message ??
-              (saveDraftMutation.error as any)?.response?.data?.error?.message ??
-              "An error occurred. Please try again."}
+            {localizedError((submitMutation.error as any)?.response?.data?.error?.message ??
+              (saveDraftMutation.error as any)?.response?.data?.error?.message, tr("An error occurred. Please try again."))}
           </div>
         )}
 
@@ -361,7 +357,7 @@ export function MyReviewFormPage() {
               className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {saveDraftMutation.isPending ? "Saving..." : "Save Draft"}
+              {saveDraftMutation.isPending ? tr("Saving...") : tr("Save Draft")}
             </button>
             <button
               type="submit"
@@ -369,7 +365,7 @@ export function MyReviewFormPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
             >
               <Send className="h-4 w-4" />
-              {submitMutation.isPending ? "Submitting..." : "Submit Review"}
+              {submitMutation.isPending ? tr("Submitting...") : tr("Submit Review")}
             </button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, formatNumber } from "@/lib/module-translations";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Grid3X3, X, Users, Plus, Trash2, Pencil } from "lucide-react";
@@ -66,6 +67,7 @@ const POTENTIAL_LABELS = ["High Potential", "Medium Potential", "Low Potential"]
 const PERFORMANCE_LABELS = ["Low Performance", "Medium Performance", "High Performance"];
 
 export function NineBoxPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const user = useAuthStore(state => state.user);
@@ -144,30 +146,30 @@ export function NineBoxPage() {
   const saveMutation = useMutation({
     mutationFn: async (body: { cycle_id: string; employee_id: number; potential_rating: number; notes?: string }) => { const result = await apiPost("/analytics/potential-assessments", body); if (!result.success) throw new Error("Save failed"); return result; },
     onSuccess: () => {
-      toast.success("Potential assessment saved");
+      toast.success(tr("Potential assessment saved"));
       setFormEmployeeId("");
       setFormRating(3);
       setFormNotes("");
       invalidate();
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to save assessment"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to save assessment"))),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { const result = await apiDelete(`/analytics/potential-assessments/${id}`); if (!result.success) throw new Error("Delete failed"); return result; },
     onSuccess: () => {
-      toast.success("Assessment removed");
+      toast.success(tr("Assessment removed"));
       invalidate();
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to remove assessment"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to remove assessment"))),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formEmployeeId) {
-      toast.error("Select an employee");
+      toast.error(tr("Select an employee"));
       return;
     }
     saveMutation.mutate({
@@ -188,41 +190,39 @@ export function NineBoxPage() {
 
   return (
     <div className="nine-box-workspace">
-      <header className="nb-heading"><span className="nb-heading-icon" aria-hidden="true"><Grid3X3 size={25}/></span><div><h1>9-Box Grid</h1><p>Explore performance and potential across your organization.</p></div></header>
-      <section className="nb-selector-panel" aria-label="Review cycle selection"><div className="nb-cycle"><label htmlFor="nine-box-cycle">Review cycle</label><select id="nine-box-cycle" name="cycleId" aria-label="Review cycle" value={activeCycleId} disabled={cyclesQuery.isLoading || cyclesQuery.isError || !cycles.length || saveMutation.isPending || deleteMutation.isPending} onChange={event => { setSelectedCycleId(event.target.value); setFormEmployeeId(""); setFormRating(3); setFormNotes(""); saveMutation.reset(); deleteMutation.reset(); }}><option value="">{cyclesQuery.isLoading ? "Loading review cycles?" : cycles.length ? "Select a review cycle" : "No review cycles available"}</option>{activeCycleId && !cycles.some(cycle => cycle.id === activeCycleId) && <option value={activeCycleId}>Selected cycle</option>}{cycles.map(cycle => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select></div><p>Employees appear when both a finalized performance rating and a potential assessment are available for the cycle.</p></section>
+      <header className="nb-heading"><span className="nb-heading-icon" aria-hidden="true"><Grid3X3 size={25}/></span><div><h1>{tr("9-Box Grid")}</h1><p>{tr("Explore performance and potential across your organization.")}</p></div></header>
+      <section className="nb-selector-panel" aria-label={tr("Review cycle selection")}><div className="nb-cycle"><label htmlFor="nine-box-cycle">{tr("Review cycle")}</label><select id="nine-box-cycle" name="cycleId" aria-label={tr("Review cycle")} value={activeCycleId} disabled={cyclesQuery.isLoading || cyclesQuery.isError || !cycles.length || saveMutation.isPending || deleteMutation.isPending} onChange={event => { setSelectedCycleId(event.target.value); setFormEmployeeId(""); setFormRating(3); setFormNotes(""); saveMutation.reset(); deleteMutation.reset(); }}><option value="">{cyclesQuery.isLoading ? tr("Loading review cycles…") : cycles.length ? tr("Select a review cycle") : tr("No review cycles available")}</option>{activeCycleId && !cycles.some(cycle => cycle.id === activeCycleId) && <option value={activeCycleId}>{tr("Selected cycle")}</option>}{cycles.map(cycle => <option key={cycle.id} value={cycle.id}>{cycle.name}</option>)}</select></div><p>{tr("Employees appear when both a finalized performance rating and a potential assessment are available for the cycle.")}</p></section>
       {cyclesQuery.isError ? (
-        <QueryError message="Unable to load review cycles." onRetry={() => void cyclesQuery.refetch()} />
+        <QueryError message={tr("Unable to load review cycles.")} onRetry={() => void cyclesQuery.refetch()} />
       ) : !activeCycleId ? (
         <div className="nb-state nb-panel">
           <span className="nb-state-icon" aria-hidden="true"><Grid3X3 size={28}/></span>
-          <h2>{cyclesQuery.isLoading ? "Loading review cycles…" : cycles.length ? "Select a review cycle" : "No review cycles available"}</h2>
-          <p>{cycles.length ? "Choose a cycle above to explore the talent matrix and its assessments." : "Review cycles will appear here when they are created."}</p>
+          <h2>{cyclesQuery.isLoading ? tr("Loading review cycles…") : cycles.length ? tr("Select a review cycle") : tr("No review cycles available")}</h2>
+          <p>{cycles.length ? tr("Choose a cycle above to explore the talent matrix and its assessments.") : tr("Review cycles will appear here when they are created.")}</p>
         </div>
       ) : nineBoxQuery.isLoading ? (
-        <div className="nb-state nb-panel" role="status" aria-label="Loading talent matrix">
+        <div className="nb-state nb-panel" role="status" aria-label={tr("Loading talent matrix")}>
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
       ) : nineBoxQuery.isError ? (
-        <QueryError message="Unable to load the 9-box grid." onRetry={() => void nineBoxQuery.refetch()} />
+        <QueryError message={tr("Unable to load the 9-box grid.")} onRetry={() => void nineBoxQuery.refetch()} />
       ) : (
         <div className="nb-content">
-          <section className={`nb-panel nb-matrix-panel${totalEmployees === 0 ? " nb-matrix-empty" : ""}`} aria-labelledby="nb-matrix-title"><header className="nb-panel-heading"><div><h2 id="nb-matrix-title">Talent matrix</h2><p>{totalEmployees === 0 ? "No employees mapped for this cycle. Add potential assessments to get started." : "Select a box to view its employees."}</p></div><div className="nb-matrix-summary"><span role="status">{totalEmployees} {totalEmployees === 1 ? "employee mapped" : "employees mapped"}</span>{totalEmployees === 0 && <a href="#potential-assessment-form" className="nb-assess-link" onClick={event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); document.getElementById("potential-employee")?.focus(); }}>Assess potential</a>}</div></header>
-          <p className="nb-scroll-hint">Scroll horizontally to explore all nine boxes.</p><div className="nb-matrix-scroll" tabIndex={0} role="region" aria-label="Performance and potential matrix"><div className="nb-matrix flex items-stretch gap-3">
+          <section className={`nb-panel nb-matrix-panel${totalEmployees === 0 ? " nb-matrix-empty" : ""}`} aria-labelledby="nb-matrix-title"><header className="nb-panel-heading"><div><h2 id="nb-matrix-title">{tr("Talent matrix")}</h2><p>{totalEmployees === 0 ? tr("No employees mapped for this cycle. Add potential assessments to get started.") : tr("Select a box to view its employees.")}</p></div><div className="nb-matrix-summary"><span role="status">{formatNumber(totalEmployees)} {totalEmployees === 1 ? tr("employee mapped") : tr("employees mapped")}</span>{totalEmployees === 0 && <a href="#potential-assessment-form" className="nb-assess-link" onClick={event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); document.getElementById("potential-employee")?.focus(); }}>{tr("Assess potential")}</a>}</div></header>
+          <p className="nb-scroll-hint">{tr("Scroll horizontally to explore all nine boxes.")}</p><div className="nb-matrix-scroll" tabIndex={0} role="region" aria-label={tr("Performance and potential matrix")}><div className="nb-matrix flex items-stretch gap-3">
             {/* Y-axis: vertical "Potential" title + per-row labels */}
             <div className="flex shrink-0 items-stretch gap-2">
               <div className="flex items-center">
-                <span className="text-xs font-semibold uppercase tracking-wide text-gray-600 [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">
-                  Potential &uarr;
-                </span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-gray-600 [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">{tr("Potential ↑")}</span>
               </div>
               <div className="flex w-14 sm:w-24 flex-col">
                 {POTENTIAL_LABELS.map((label) => (
                   <div
-                    key={label}
+                    key={tr(label)}
                     className="flex flex-1 items-center justify-end pr-2 text-right"
                   >
                     <span className="text-xs font-medium text-gray-500 leading-tight">
-                      {label}
+                      {tr(label)}
                     </span>
                   </div>
                 ))}
@@ -244,17 +244,17 @@ export function NineBoxPage() {
                       key={cell.name}
                       onClick={() => setSelectedBox(isSelected ? null : cell.name)}
                       data-tone={cell.col === 2 ? "green" : cell.row === 2 && cell.col === 0 ? "rose" : cell.col === 1 ? "blue" : "amber"}
-                      aria-label={`${cell.name}: ${count} ${count === 1 ? "employee" : "employees"}`}
+                      aria-label={`${tr(cell.name)}: ${formatNumber(count)} ${count === 1 ? tr("employee") : tr("employees")}`}
                       className={`
                         nine-box-cell relative rounded-xl border-2 p-2 sm:p-4 text-left transition-colors min-h-[140px] overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500
                         ${cell.bgColor} ${cell.color}
                         ${isSelected ? "ring-2 ring-brand-500 ring-offset-2 shadow-lg" : "shadow-sm"}
                       `}
                     >
-                      <div className="text-sm font-semibold text-gray-800 break-words">{cell.name}</div>
+                      <div className="text-sm font-semibold text-gray-800 break-words">{tr(cell.name)}</div>
                       <div className="mt-2 flex items-center gap-1.5">
                         <Users className="h-4 w-4 text-gray-500 shrink-0" />
-                        <span className="text-2xl font-bold text-gray-900">{count}</span>
+                        <span className="text-2xl font-bold text-gray-900">{formatNumber(count)}</span>
                       </div>
                       {count > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1 overflow-hidden max-h-[52px]">
@@ -268,8 +268,7 @@ export function NineBoxPage() {
                           ))}
                           {count > 3 && (
                             <span className="inline-block rounded-full bg-white/70 dark:bg-gray-900/70 px-2 py-0.5 text-xs text-gray-500 border border-gray-200">
-                              +{count - 3} more
-                            </span>
+                              {tr("+{{count, number}} more", {count: count - 3})}</span>
                           )}
                         </div>
                       )}
@@ -282,14 +281,12 @@ export function NineBoxPage() {
               <div className="grid grid-cols-3 gap-2 mt-2">
                 {PERFORMANCE_LABELS.map((label) => (
                   <div key={label} className="text-center">
-                    <span className="text-xs font-medium text-gray-500">{label}</span>
+                    <span className="text-xs font-medium text-gray-500">{tr(label)}</span>
                   </div>
                 ))}
               </div>
               <div className="text-center mt-1">
-                <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                  Performance &rarr;
-                </span>
+                <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{tr("Performance →")}</span>
               </div>
             </div>
           </div>
@@ -301,14 +298,14 @@ export function NineBoxPage() {
             <div className="nb-panel nb-details">
               <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900">{selectedBox}</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{tr(selectedBox)}</h3>
                   <p className="text-sm text-gray-500">
-                    {selectedBoxData.count} employee{selectedBoxData.count !== 1 ? "s" : ""}
+                    {tr(selectedBoxData.count === 1 ? "{{count, number}} employee" : "{{count, number}} employees", {count: selectedBoxData.count})}
                   </p>
                 </div>
                 <button
                   onClick={() => setSelectedBox(null)}
-                  aria-label="Close box details"
+                  aria-label={tr("Close box details")}
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                 >
                   <X className="h-5 w-5" />
@@ -316,18 +313,16 @@ export function NineBoxPage() {
               </div>
 
               {selectedBoxData.employees.length === 0 ? (
-                <div className="px-6 py-8 text-center text-sm text-gray-400">
-                  No employees in this box.
-                </div>
+                <div className="px-6 py-8 text-center text-sm text-gray-400">{tr("No employees in this box.")}</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase text-gray-500">
-                        <th className="px-6 py-3">Employee</th>
-                        <th className="px-6 py-3">Department</th>
-                        <th className="px-6 py-3">Performance</th>
-                        <th className="px-6 py-3">Potential</th>
+                        <th className="px-6 py-3">{tr("Employee")}</th>
+                        <th className="px-6 py-3">{tr("Department")}</th>
+                        <th className="px-6 py-3">{tr("Performance")}</th>
+                        <th className="px-6 py-3">{tr("Potential")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -344,12 +339,12 @@ export function NineBoxPage() {
                           <td className="px-6 py-3 text-sm text-gray-600">{emp.department || "N/A"}</td>
                           <td className="px-6 py-3">
                             <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
-                              {Number(emp.rating).toFixed(1)}
+                              {formatNumber(Number(emp.rating), {minimumFractionDigits:1, maximumFractionDigits:1})}
                             </span>
                           </td>
                           <td className="px-6 py-3">
                             <span className="inline-flex items-center rounded-full bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-700">
-                              {Number(emp.potential).toFixed(1)}
+                              {formatNumber(Number(emp.potential), {minimumFractionDigits:1, maximumFractionDigits:1})}
                             </span>
                           </td>
                         </tr>
@@ -365,15 +360,11 @@ export function NineBoxPage() {
           <div className="nb-assessment-layout grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="nb-panel nb-assessment-panel">
               <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-                <Plus className="h-5 w-5 text-brand-600" />
-                Assess Potential
-              </h3>
-              <p className="mt-1 text-sm text-gray-500">
-                Rate an employee's potential (1–5) for this cycle. Saving an existing employee updates their rating.
-              </p>
+                <Plus className="h-5 w-5 text-brand-600" />{tr("Assess Potential")}</h3>
+              <p className="mt-1 text-sm text-gray-500">{tr("Rate an employee's potential (1–5) for this cycle. Saving an existing employee updates their rating.")}</p>
               <form id="potential-assessment-form" onSubmit={handleSubmit} className="mt-4 space-y-4">
                 <div>
-                  <label htmlFor="potential-employee" className="block text-sm font-medium text-gray-700">Employee</label>
+                  <label htmlFor="potential-employee" className="block text-sm font-medium text-gray-700">{tr("Employee")}</label>
                   <select
                     id="potential-employee"
                     disabled={usersQuery.isLoading || usersQuery.isError}
@@ -381,7 +372,7 @@ export function NineBoxPage() {
                     onChange={(e) => setFormEmployeeId(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   >
-                    <option value="">{usersQuery.isLoading ? "Loading employees…" : "Select employee…"}</option>
+                    <option value="">{usersQuery.isLoading ? tr("Loading employees…") : tr("Select employee…")}</option>
                     {orgUsers.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.full_name}
@@ -389,19 +380,18 @@ export function NineBoxPage() {
                     ))}
                   </select>
                   {usersQuery.isError && (
-                    <QueryError message="Unable to load employees." onRetry={() => void usersQuery.refetch()} />
+                    <QueryError message={tr("Unable to load employees.")} onRetry={() => void usersQuery.refetch()} />
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">
-                    Potential Rating: <span className="font-bold text-brand-600">{formRating}</span>
+                  <label className="block text-sm font-medium text-gray-700">{tr("Potential Rating:")}{" "}<span className="font-bold text-brand-600">{formRating}</span>
                   </label>
                   <div className="mt-2 flex gap-2">
                     {[1, 2, 3, 4, 5].map((r) => (
                       <button
                         key={r}
                         type="button"
-                        aria-label={`Potential rating ${r}`}
+                        aria-label={tr("Potential rating {{value0}}", {value0: r})}
                         aria-pressed={formRating === r}
                         onClick={() => setFormRating(r)}
                         className={`flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold transition-colors ${
@@ -416,7 +406,7 @@ export function NineBoxPage() {
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="potential-notes" className="block text-sm font-medium text-gray-700">Notes (optional)</label>
+                  <label htmlFor="potential-notes" className="block text-sm font-medium text-gray-700">{tr("Notes (optional)")}</label>
                   <textarea
                     id="potential-notes"
                     value={formNotes}
@@ -424,10 +414,10 @@ export function NineBoxPage() {
                     rows={3}
                     maxLength={2000}
                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                    placeholder="Rationale for the potential rating..."
+                    placeholder={tr("Rationale for the potential rating...")}
                   />
                 </div>
-                {saveMutation.isError && <p className="nb-action-error" role="alert">Unable to save this assessment. Your inputs are kept; please try again.</p>}
+                {saveMutation.isError && <p className="nb-action-error" role="alert">{tr("Unable to save this assessment. Your inputs are kept; please try again.")}</p>}
                 <button
                   type="submit"
                   disabled={saveMutation.isPending || usersQuery.isLoading || usersQuery.isError || !formEmployeeId}
@@ -437,30 +427,27 @@ export function NineBoxPage() {
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <Plus className="h-4 w-4" />
-                  )}
-                  Save Assessment
-                </button>
+                  )}{tr("Save Assessment")}</button>
               </form>
             </div>
 
             <div className="nb-panel nb-assessment-panel">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Assessments ({assessments.length})
+              <h3 className="text-lg font-semibold text-gray-900">{tr("Assessments (")}{assessments.length})
               </h3>
-              {deleteMutation.isError && <p className="nb-action-error" role="alert">Unable to remove this assessment. Please try again.</p>}
+              {deleteMutation.isError && <p className="nb-action-error" role="alert">{tr("Unable to remove this assessment. Please try again.")}</p>}
               {assessmentsQuery.isLoading ? (
-                <p className="mt-4 text-sm text-gray-500" role="status">Loading potential assessments…</p>
+                <p className="mt-4 text-sm text-gray-500" role="status">{tr("Loading potential assessments…")}</p>
               ) : assessmentsQuery.isError ? (
-                <QueryError message="Unable to load potential assessments." onRetry={() => void assessmentsQuery.refetch()} />
+                <QueryError message={tr("Unable to load potential assessments.")} onRetry={() => void assessmentsQuery.refetch()} />
               ) : assessments.length === 0 ? (
-                <p className="mt-4 text-sm text-gray-500">No potential assessments yet for this cycle.</p>
+                <p className="mt-4 text-sm text-gray-500">{tr("No potential assessments yet for this cycle.")}</p>
               ) : (
                 <ul className="mt-4 divide-y divide-gray-100">
                   {assessments.map((a) => (
                     <li key={a.id} className="flex items-center justify-between py-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-gray-900">
-                          {a.employee_name || `Employee ${a.employee_id}`}
+                          {a.employee_name || tr("Employee {{value0}}", {value0: a.employee_id})}
                         </p>
                         {a.notes && <p className="truncate text-xs text-gray-500">{a.notes}</p>}
                       </div>
@@ -470,22 +457,22 @@ export function NineBoxPage() {
                         </span>
                         <button
                           disabled={saveMutation.isPending || deleteMutation.isPending}
-                          aria-label={`Edit assessment for ${a.employee_name || `employee ${a.employee_id}`}`}
+                          aria-label={tr("Edit assessment for {{value0}}", {value0: a.employee_name || `employee ${a.employee_id}`})}
                           onClick={() => startEdit(a)}
                           className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                          title="Edit"
+                          title={tr("Edit")}
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           disabled={deleteMutation.isPending || saveMutation.isPending}
-                          aria-label={`Delete assessment for ${a.employee_name || `employee ${a.employee_id}`}`}
+                          aria-label={tr("Delete assessment for {{value0}}", {value0: a.employee_name || `employee ${a.employee_id}`})}
                           onClick={async () => {
                             if (
                               await confirm({
-                                title: "Remove assessment?",
-                                message: "Remove this potential assessment?",
-                                confirmLabel: "Remove",
+                                title: tr("Remove assessment?"),
+                                message: tr("Remove this potential assessment?"),
+                                confirmLabel: tr("Remove"),
                                 variant: "danger",
                               })
                             ) {
@@ -493,7 +480,7 @@ export function NineBoxPage() {
                             }
                           }}
                           className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                          title="Delete"
+                          title={tr("Delete")}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -511,12 +498,11 @@ export function NineBoxPage() {
 }
 
 function QueryError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  useModuleLocale();
   return (
     <div className="nb-query-error" role="alert">
       <p>{message}</p>
-      <button type="button" onClick={onRetry} className="mt-2 rounded px-3 py-2 font-semibold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
-        Retry
-      </button>
+      <button type="button" onClick={onRetry} className="mt-2 rounded px-3 py-2 font-semibold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">{tr("Retry")}</button>
     </div>
   );
 }

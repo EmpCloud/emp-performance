@@ -1,3 +1,4 @@
+import { tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScrollText, Loader2, CheckCircle2, XCircle } from "lucide-react";
@@ -27,6 +28,7 @@ interface PaginatedLog {
 const STATUSES = ["", "sent", "failed"] as const;
 
 export function NotificationLogPage() {
+  useModuleLocale();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string>("");
 
@@ -48,15 +50,15 @@ export function NotificationLogPage() {
       <div className="flex items-center gap-3">
         <ScrollText className="h-6 w-6 text-gray-400" />
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Notification Log</h1>
-          <p className="mt-1 text-sm text-gray-500">Outbound email and reminder delivery history.</p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Notification Log")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Outbound email and reminder delivery history.")}</p>
         </div>
       </div>
 
       <div className="mt-6 flex items-center gap-2">
         {STATUSES.map((s) => (
           <button
-            key={s || "all"}
+            key={s || tr("all")}
             onClick={() => {
               setStatus(s);
               setPage(1);
@@ -68,7 +70,7 @@ export function NotificationLogPage() {
                 : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50",
             )}
           >
-            {s || "All"}
+            {s ? enumLabel(s) : tr("All")}
           </button>
         ))}
       </div>
@@ -79,18 +81,18 @@ export function NotificationLogPage() {
             <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
           </div>
         ) : isError ? (
-          <p className="px-6 py-12 text-center text-sm text-red-500">Failed to load delivery log.</p>
+          <p className="px-6 py-12 text-center text-sm text-red-500">{tr("Failed to load delivery log.")}</p>
         ) : rows.length === 0 ? (
-          <p className="px-6 py-12 text-center text-sm text-gray-400">No delivery records yet.</p>
+          <p className="px-6 py-12 text-center text-sm text-gray-400">{tr("No delivery records yet.")}</p>
         ) : (
           <table className="min-w-full divide-y divide-gray-100 text-sm">
             <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
               <tr>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Recipient</th>
-                <th className="px-4 py-3">Subject</th>
-                <th className="px-4 py-3">Sent</th>
+                <th className="px-4 py-3">{tr("Status")}</th>
+                <th className="px-4 py-3">{tr("Category")}</th>
+                <th className="px-4 py-3">{tr("Recipient")}</th>
+                <th className="px-4 py-3">{tr("Subject")}</th>
+                <th className="px-4 py-3">{tr("Sent")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
@@ -99,15 +101,13 @@ export function NotificationLogPage() {
                   <td className="px-4 py-3">
                     {r.status === "sent" ? (
                       <span className="inline-flex items-center gap-1 text-green-600">
-                        <CheckCircle2 className="h-4 w-4" /> Sent
-                      </span>
+                        <CheckCircle2 className="h-4 w-4" />{tr("Sent")}</span>
                     ) : (
                       <span
                         className="inline-flex items-center gap-1 text-red-600"
                         title={r.error || undefined}
                       >
-                        <XCircle className="h-4 w-4" /> Failed
-                      </span>
+                        <XCircle className="h-4 w-4" />{tr("Failed")}</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-gray-700">{r.category}</td>

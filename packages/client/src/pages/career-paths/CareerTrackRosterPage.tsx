@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ interface RosterEntry {
 }
 
 export function CareerTrackRosterPage() {
+  useModuleLocale();
   const [page, setPage] = useState(1);
 
   const { data: usersData } = useQuery({
@@ -68,12 +70,8 @@ export function CareerTrackRosterPage() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Users className="h-6 w-6 text-brand-600" />
-            Career Track Roster
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Every employee currently assigned to a career path.
-          </p>
+            <Users className="h-6 w-6 text-brand-600" />{tr("Career Track Roster")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Every employee currently assigned to a career path.")}</p>
         </div>
       </div>
 
@@ -82,26 +80,16 @@ export function CareerTrackRosterPage() {
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
       ) : rows.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-gray-200 bg-white p-12 text-center text-sm text-gray-500">
-          No employees are assigned to any career track yet.
-        </div>
+        <div className="mt-8 rounded-xl border border-gray-200 bg-white p-12 text-center text-sm text-gray-500">{tr("No employees are assigned to any career track yet.")}</div>
       ) : (
         <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                  Employee
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                  Career Path
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                  Current Level
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                  Target Level
-                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">{tr("Employee")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">{tr("Career Path")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">{tr("Current Level")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500">{tr("Target Level")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -110,7 +98,7 @@ export function CareerTrackRosterPage() {
                 return (
                   <tr key={row.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-sm text-gray-900">
-                      {user ? user.full_name : `Employee #${row.employee_id}`}
+                      {user ? user.full_name : tr("Employee #{{value0}}", {value0: row.employee_id})}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <Link

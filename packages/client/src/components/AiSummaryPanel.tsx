@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useQuery } from "@tanstack/react-query";
 import { Sparkles, RefreshCw, Loader2, TrendingUp, AlertTriangle, ListChecks } from "lucide-react";
 import { useRef, useState } from "react";
@@ -35,6 +36,7 @@ function normalizeList(
 }
 
 export function AiSummaryPanel({ scope, id, cycleId, title, className }: AiSummaryPanelProps) {
+  useModuleLocale();
   // regenToken bumps the query key to force a one-shot regeneration request.
   const [regenToken, setRegenToken] = useState(0);
   const regenerateRef = useRef(false);
@@ -79,30 +81,28 @@ export function AiSummaryPanel({ scope, id, cycleId, title, className }: AiSumma
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
           <Sparkles className="h-5 w-5 text-brand-600" />
-          {title ?? "AI Performance Summary"}
+          {title ?? tr("AI Performance Summary")}
         </h2>
         <button
           onClick={handleRegenerate}
           disabled={!enabled || isFetching}
           className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
-          Regenerate
-        </button>
+          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />{tr("Regenerate")}</button>
       </div>
 
       {!enabled ? (
         <p className="mt-4 text-sm text-gray-500">
           {scope === "review"
-            ? "Summary unavailable."
-            : "Select a review cycle to generate a summary."}
+            ? tr("Summary unavailable.")
+            : tr("Select a review cycle to generate a summary.")}
         </p>
       ) : isLoading ? (
         <div className="mt-6 flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
         </div>
       ) : error ? (
-        <p className="mt-4 text-sm text-red-600">Failed to generate summary. Please try again.</p>
+        <p className="mt-4 text-sm text-red-600">{tr("Failed to generate summary. Please try again.")}</p>
       ) : summary ? (
         <div className="mt-4 space-y-4">
           <p className="text-sm leading-relaxed text-gray-700">{summary.narrative_summary}</p>
@@ -111,9 +111,7 @@ export function AiSummaryPanel({ scope, id, cycleId, title, className }: AiSumma
             {strengths.length > 0 && (
               <div>
                 <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-green-700">
-                  <TrendingUp className="h-3.5 w-3.5" />
-                  Strengths
-                </p>
+                  <TrendingUp className="h-3.5 w-3.5" />{tr("Strengths")}</p>
                 <ul className="space-y-1">
                   {strengths.map((s, i) => (
                     <li key={i} className="text-sm text-gray-700">• {s}</li>
@@ -125,9 +123,7 @@ export function AiSummaryPanel({ scope, id, cycleId, title, className }: AiSumma
             {devAreas.length > 0 && (
               <div>
                 <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Development Areas
-                </p>
+                  <AlertTriangle className="h-3.5 w-3.5" />{tr("Development Areas")}</p>
                 <ul className="space-y-1">
                   {devAreas.map((s, i) => (
                     <li key={i} className="text-sm text-gray-700">• {s}</li>
@@ -140,9 +136,7 @@ export function AiSummaryPanel({ scope, id, cycleId, title, className }: AiSumma
           {summary.recommended_actions?.length > 0 && (
             <div>
               <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-700">
-                <ListChecks className="h-3.5 w-3.5" />
-                Recommended Actions
-              </p>
+                <ListChecks className="h-3.5 w-3.5" />{tr("Recommended Actions")}</p>
               <ul className="space-y-1.5">
                 {summary.recommended_actions.map((a, i) => (
                   <li key={i} className="rounded-lg bg-white/70 px-3 py-2 text-sm text-gray-700 border border-gray-100">
@@ -154,8 +148,7 @@ export function AiSummaryPanel({ scope, id, cycleId, title, className }: AiSumma
           )}
 
           {summary.generated_at && (
-            <p className="text-xs text-gray-400">
-              Generated {new Date(summary.generated_at).toLocaleString()}
+            <p className="text-xs text-gray-400">{tr("Generated")}{" "}{new Date(summary.generated_at).toLocaleString(document.documentElement.lang || "en")}
               {summary.model ? ` · ${summary.model}` : ""}
             </p>
           )}

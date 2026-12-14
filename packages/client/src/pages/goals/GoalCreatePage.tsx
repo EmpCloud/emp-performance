@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ interface ParentGoalOption {
 }
 
 export function GoalCreatePage() {
+  useModuleLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -76,18 +78,18 @@ export function GoalCreatePage() {
     mutationFn: (body: any) => apiPost("/goals", body),
     onSuccess: async (res: any) => {
       await invalidateGoalQueries(queryClient);
-      toast.success("Goal created");
+      toast.success(tr("Goal created"));
       const id = res?.data?.id;
       navigate(id ? `/goals/${id}` : "/goals");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to create goal"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to create goal"))),
   });
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) {
-      toast.error("Title is required");
+      toast.error(tr("Title is required"));
       return;
     }
     mutation.mutate({
@@ -113,8 +115,8 @@ export function GoalCreatePage() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Create Goal</h1>
-          <p className="mt-1 text-sm text-gray-500">Define a new goal with key results.</p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Create Goal")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Define a new goal with key results.")}</p>
         </div>
       </div>
 
@@ -123,37 +125,37 @@ export function GoalCreatePage() {
         className="mt-6 max-w-2xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4"
       >
         <div>
-          <label className="block text-sm font-medium text-gray-700">Title <span className="text-red-500">*</span></label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Title")}{" "}<span className="text-red-500">*</span></label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
             maxLength={300}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            placeholder="e.g. Increase customer satisfaction score to 90%"
+            placeholder={tr("e.g. Increase customer satisfaction score to 90%")}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">Description</label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Description")}</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
             className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            placeholder="Add context, success criteria, or stakeholders..."
+            placeholder={tr("Add context, success criteria, or stakeholders...")}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Owner</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Owner")}</label>
             <select
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="">— Select an employee —</option>
+              <option value="">{tr("— Select an employee —")}</option>
               {orgUsers.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.full_name} ({u.email})
@@ -163,7 +165,7 @@ export function GoalCreatePage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Review Cycle</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Review Cycle")}</label>
             <select
               value={cycleId}
               onChange={(e) => {
@@ -172,7 +174,7 @@ export function GoalCreatePage() {
               }}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="">— None —</option>
+              <option value="">{tr("— None —")}</option>
               {cycles.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -182,57 +184,53 @@ export function GoalCreatePage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-gray-700">
-              Parent Goal (alignment)
-            </label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Parent Goal (alignment)")}</label>
             <select
               value={parentGoalId}
               onChange={(e) => setParentGoalId(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="">— None (top-level goal) —</option>
+              <option value="">{tr("— None (top-level goal) —")}</option>
               {parentGoals.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.title}
-                  {g.category ? ` (${g.category})` : ""}
+                  {g.category ? ` (${enumLabel(g.category)})` : ""}
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-gray-400">
-              Link this goal to a higher-level goal to build the alignment tree.
-            </p>
+            <p className="mt-1 text-xs text-gray-400">{tr("Link this goal to a higher-level goal to build the alignment tree.")}</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Category</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Category")}</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="individual">Individual</option>
-              <option value="team">Team</option>
-              <option value="company">Company</option>
-              <option value="department">Department</option>
+              <option value="individual">{tr("Individual")}</option>
+              <option value="team">{tr("Team")}</option>
+              <option value="company">{tr("Company")}</option>
+              <option value="department">{tr("Department")}</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Priority</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Priority")}</label>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
+              <option value="low">{tr("Low")}</option>
+              <option value="medium">{tr("Medium")}</option>
+              <option value="high">{tr("High")}</option>
+              <option value="critical">{tr("Critical")}</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Start Date</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Start Date")}</label>
             <input
               type="date"
               value={startDate}
@@ -242,7 +240,7 @@ export function GoalCreatePage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Due Date</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Due Date")}</label>
             <input
               type="date"
               value={dueDate}
@@ -260,15 +258,13 @@ export function GoalCreatePage() {
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {mutation.isPending ? "Creating..." : "Create Goal"}
+            {mutation.isPending ? tr("Creating...") : tr("Create Goal")}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
             className="rounded-lg border border-gray-300 px-5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
+          >{tr("Cancel")}</button>
         </div>
       </form>
     </div>

@@ -1,3 +1,4 @@
+import { localizedError } from "@/lib/module-translations";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -176,7 +177,7 @@ function RequestMeetingForm({ onDone }: { onDone: () => void }) {
       onDone();
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || t("myOneOnOnes.requestError")),
+      toast.error(localizedError(err.response?.data?.error?.message, t("myOneOnOnes.requestError"))),
   });
 
   return (

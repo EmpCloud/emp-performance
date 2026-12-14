@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -20,13 +21,14 @@ interface CareerPath {
 }
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
-  { value: "name:asc", label: "Name A–Z" },
-  { value: "name:desc", label: "Name Z–A" },
-  { value: "created_at:desc", label: "Newest first" },
-  { value: "created_at:asc", label: "Oldest first" },
+  { value: "name:asc", get label() { return tr("Name A–Z"); } },
+  { value: "name:desc", get label() { return tr("Name Z–A"); } },
+  { value: "created_at:desc", get label() { return tr("Newest first"); } },
+  { value: "created_at:asc", get label() { return tr("Oldest first"); } },
 ];
 
 export function CareerPathListPage() {
+  useModuleLocale();
   const role = useAuthStore((state) => state.user?.role);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -55,26 +57,20 @@ export function CareerPathListPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Career Paths</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Define career progression paths for your organization.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Career Paths")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Define career progression paths for your organization.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             to="/career-paths/roster"
             className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Users className="h-4 w-4" />
-            Track Roster
-          </Link>
+            <Users className="h-4 w-4" />{tr("Track Roster")}</Link>
           <Link
             to="/career-paths/new"
             className="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
           >
-            <Plus className="h-4 w-4" />
-            Create Path
-          </Link>
+            <Plus className="h-4 w-4" />{tr("Create Path")}</Link>
         </div>
       </div>
 
@@ -84,7 +80,7 @@ export function CareerPathListPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search paths..."
+            placeholder={tr("Search paths...")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -101,9 +97,9 @@ export function CareerPathListPage() {
           }}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         >
-          <option value="">All Statuses</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
+          <option value="">{tr("All Statuses")}</option>
+          <option value="true">{tr("Active")}</option>
+          <option value="false">{tr("Inactive")}</option>
         </select>
         <select
           value={sortValue}
@@ -128,16 +124,14 @@ export function CareerPathListPage() {
       ) : paths.length === 0 ? (
         <EmptyState
           icon={Route}
-          title="No career paths found"
-          description="Create your first career path to define progression tracks."
+          title={tr("No career paths found")}
+          description={tr("Create your first career path to define progression tracks.")}
           action={
             <Link
               to="/career-paths/new"
               className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
-              <Plus className="h-4 w-4" />
-              Create Path
-            </Link>
+              <Plus className="h-4 w-4" />{tr("Create Path")}</Link>
           }
         />
       ) : (
@@ -171,11 +165,11 @@ export function CareerPathListPage() {
                       : "bg-gray-100 text-gray-500"
                   }
                 >
-                  {path.is_active ? "Active" : "Inactive"}
+                  {path.is_active ? tr("Active") : tr("Inactive")}
                 </StatusBadge>
               </div>
             </Link>
-            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && <div className="absolute right-2 top-2"><DeleteRecordButton url={`/career-paths/${path.id}`} queryKey="career-paths" name={path.name} message="Delete this career path and its levels?" /></div>}
+            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && <div className="absolute right-2 top-2"><DeleteRecordButton url={`/career-paths/${path.id}`} queryKey="career-paths" name={path.name} message={tr("Delete this career path and its levels?")} /></div>}
             </div>
           ))}
         </div>

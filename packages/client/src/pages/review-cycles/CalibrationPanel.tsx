@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/module-translations";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, History, LoaderCircle, Pencil, Scale, ShieldCheck } from "lucide-react";
@@ -168,6 +169,7 @@ function normalizeHistory(payload: unknown): CalibrationDecision[] {
 }
 
 function errorMessage(error: unknown, fallback: string): string {
+  if (document.documentElement.lang !== "en") return fallback;
   if (!isRecord(error)) return fallback;
   const response = isRecord(error.response) ? error.response : null;
   const data = response && isRecord(response.data) ? response.data : null;
@@ -189,13 +191,13 @@ export function useCalibrationSnapshot(cycleId: string | undefined, enabled: boo
 }
 
 function formatRating(value: number | null) {
-  return value === null ? "—" : value.toFixed(2).replace(/\.00$/, "");
+  return value === null ? "—" : formatNumber(value, {maximumFractionDigits:2});
 }
 
 function formatTimestamp(value: string | null | undefined) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(document.documentElement.lang || "en");
 }
 
 export function CalibrationPanel({

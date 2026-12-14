@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -54,6 +55,7 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 export function MyFeedbackPage() {
+  useModuleLocale();
   const { t, i18n } = useTranslation();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -80,7 +82,7 @@ export function MyFeedbackPage() {
       toast.success(t("myFeedback.deleteSuccess"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || t("myFeedback.deleteError")),
+      toast.error(localizedError(err.response?.data?.error?.message, t("myFeedback.deleteError"))),
   });
 
   const feedbackList = data?.data?.data ?? [];
@@ -173,8 +175,8 @@ export function MyFeedbackPage() {
         </div>
       ) : isError ? (
         <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-6 text-red-700">
-          <p>Unable to load feedback.</p>
-          <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">Retry feedback</button>
+          <p>{tr("Unable to load feedback.")}</p>
+          <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">{tr("Retry feedback")}</button>
         </div>
       ) : feedbackList.length === 0 ? (
         <EmptyState

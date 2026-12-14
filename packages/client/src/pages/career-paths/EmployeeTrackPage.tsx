@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -36,6 +37,7 @@ interface EmployeeTrack {
 }
 
 export function EmployeeTrackPage() {
+  useModuleLocale();
   const [employeeId, setEmployeeId] = useState("");
 
   const { data: usersData } = useQuery({
@@ -63,15 +65,13 @@ export function EmployeeTrackPage() {
           <Route className="h-5 w-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Employee Career Track</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            View an employee's assigned career paths and progression.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Employee Career Track")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("View an employee's assigned career paths and progression.")}</p>
         </div>
       </div>
 
       <div className="mt-6 max-w-md">
-        <label className="block text-sm font-medium text-gray-700 mb-1">Employee</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Employee")}</label>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <select
@@ -79,7 +79,7 @@ export function EmployeeTrackPage() {
             onChange={(e) => setEmployeeId(e.target.value)}
             className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
-            <option value="">— Select an employee —</option>
+            <option value="">{tr("— Select an employee —")}</option>
             {orgUsers.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.full_name} ({u.email})
@@ -90,17 +90,14 @@ export function EmployeeTrackPage() {
       </div>
 
       {!employeeId ? (
-        <div className="mt-12 text-center text-sm text-gray-400">
-          Select an employee to view their career tracks.
-        </div>
+        <div className="mt-12 text-center text-sm text-gray-400">{tr("Select an employee to view their career tracks.")}</div>
       ) : isLoading || isFetching ? (
         <div className="mt-12 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
         </div>
       ) : tracks.length === 0 ? (
         <div className="mt-8 rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-          {selectedUser?.full_name || "This employee"} is not assigned to any career track yet.
-        </div>
+          {tr("{{name}} is not assigned to any career track yet.", {name: selectedUser?.full_name || tr("This employee")})}</div>
       ) : (
         <div className="mt-8 space-y-4">
           {tracks.map((track) => (
@@ -110,7 +107,7 @@ export function EmployeeTrackPage() {
                   to={`/career-paths/${track.career_path_id}`}
                   className="text-lg font-semibold text-gray-900 hover:text-brand-600"
                 >
-                  {track.path?.name ?? "Career Path"}
+                  {track.path?.name ?? tr("Career Path")}
                 </Link>
                 {track.path?.department && (
                   <StatusBadge colorClass="bg-gray-100 text-gray-600">
@@ -122,7 +119,7 @@ export function EmployeeTrackPage() {
                 <div className="flex items-center gap-2">
                   <Target className="h-4 w-4 text-brand-600" />
                   <div>
-                    <p className="text-xs text-gray-500">Current Level</p>
+                    <p className="text-xs text-gray-500">{tr("Current Level")}</p>
                     <p className="text-sm font-medium text-gray-900">
                       {track.currentLevel
                         ? `L${track.currentLevel.level} — ${track.currentLevel.title}`
@@ -133,11 +130,11 @@ export function EmployeeTrackPage() {
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-green-600" />
                   <div>
-                    <p className="text-xs text-gray-500">Target Level</p>
+                    <p className="text-xs text-gray-500">{tr("Target Level")}</p>
                     <p className="text-sm font-medium text-gray-900">
                       {track.targetLevel
                         ? `L${track.targetLevel.level} — ${track.targetLevel.title}`
-                        : "Not set"}
+                        : tr("Not set")}
                     </p>
                   </div>
                 </div>

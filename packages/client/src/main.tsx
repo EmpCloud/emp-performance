@@ -9,10 +9,12 @@ import "./lib/i18n";
 import { useAuthStore } from "./lib/auth-store";
 import { ConfirmDialogProvider } from "@/components/ConfirmDialog";
 import { ThemeProvider } from "@/lib/theme";
+import { tr, useModuleLocale } from "@/lib/module-translations";
 
 // Restore access through the HttpOnly refresh cookie before protected routes render.
 let bootstrap: Promise<void> | undefined;
 function SessionBootstrap({ children }: { children: React.ReactNode }) {
+  useModuleLocale();
   const [state, setState] = React.useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
@@ -24,10 +26,10 @@ function SessionBootstrap({ children }: { children: React.ReactNode }) {
     });
     return () => { active = false; };
   }, [attempt]);
-  if (state === "loading") return <p role="status">Loading session?</p>;
-  if (state === "error") return <div role="alert">Unable to restore your session. <button onClick={() => {
+  if (state === "loading") return <p role="status">{tr("Loading session…")}</p>;
+  if (state === "error") return <div role="alert">{tr("Unable to restore your session.")}{" "}<button onClick={() => {
     setState("loading"); setAttempt((value) => value + 1);
-  }}>Retry</button></div>;
+  }}>{tr("Retry")}</button></div>;
   return children;
 }
 

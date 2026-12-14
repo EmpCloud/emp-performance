@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -6,6 +7,7 @@ import { apiPost } from "@/api/client";
 import type { CompetencyFramework } from "@emp-performance/shared";
 
 export function FrameworkCreatePage() {
+  useModuleLocale();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     name: "",
@@ -50,16 +52,15 @@ export function FrameworkCreatePage() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Create Framework</h1>
-          <p className="mt-1 text-sm text-gray-500">Define a new competency framework.</p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Create Framework")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Define a new competency framework.")}</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
         <div className="rounded-lg border border-gray-200 bg-white p-6 space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Framework Name <span className="text-red-500">*</span>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Framework Name")}{" "}<span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -67,19 +68,19 @@ export function FrameworkCreatePage() {
               value={form.name}
               onChange={handleChange}
               required
-              placeholder="e.g. Engineering Competency Framework"
+              placeholder={tr("e.g. Engineering Competency Framework")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Description")}</label>
             <textarea
               name="description"
               value={form.description}
               onChange={handleChange}
               rows={3}
-              placeholder="Describe the purpose and scope of this framework..."
+              placeholder={tr("Describe the purpose and scope of this framework...")}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
@@ -92,14 +93,13 @@ export function FrameworkCreatePage() {
               onChange={handleChange}
               className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
             />
-            <span className="text-sm text-gray-700">Active</span>
+            <span className="text-sm text-gray-700">{tr("Active")}</span>
           </label>
         </div>
 
         {createMutation.isError && (
           <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-            {(createMutation.error as any)?.response?.data?.error?.message ??
-              "Failed to create framework."}
+            {localizedError((createMutation.error as any)?.response?.data?.error?.message, tr("Failed to create framework."))}
           </div>
         )}
 
@@ -110,15 +110,13 @@ export function FrameworkCreatePage() {
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {createMutation.isPending ? "Creating..." : "Create Framework"}
+            {createMutation.isPending ? tr("Creating...") : tr("Create Framework")}
           </button>
           <button
             type="button"
             onClick={() => navigate("/competencies")}
             className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
+          >{tr("Cancel")}</button>
         </div>
       </form>
     </div>

@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/module-translations";
 import { type FormEvent, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -36,6 +37,7 @@ const REVISION_STATUS_STYLES: Record<ReviewOutcomeRevisionStatus, string> = {
 };
 
 function apiErrorMessage(error: unknown, fallback: string): string {
+  if (document.documentElement.lang !== "en") return fallback;
   const candidate = error as {
     response?: { data?: { error?: { message?: string } } };
   };
@@ -44,7 +46,7 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 
 function formatRating(value: number | string | null | undefined): string {
   const rating = Number(value);
-  return Number.isFinite(rating) ? rating.toFixed(2).replace(/\.00$/, "") : "—";
+  return Number.isFinite(rating) ? formatNumber(rating, {maximumFractionDigits:2}) : "—";
 }
 
 export function OutcomeCorrectionPanel({

@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ import { CompetencyLevelsEditor } from "./CompetencyLevelsEditor";
 type FrameworkWithCompetencies = CompetencyFramework & { competencies: Competency[] };
 
 export function FrameworkDetailPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -52,21 +54,21 @@ export function FrameworkDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["framework", id] });
       queryClient.invalidateQueries({ queryKey: ["frameworks"] });
       setEditFramework(false);
-      toast.success("Framework updated");
+      toast.success(tr("Framework updated"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update framework"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update framework"))),
   });
 
   const deleteFrameworkMutation = useMutation({
     mutationFn: () => apiDelete(`/competencies/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["frameworks"] });
-      toast.success("Framework deleted");
+      toast.success(tr("Framework deleted"));
       navigate("/competencies");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to delete framework"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete framework"))),
   });
 
   const reorderMutation = useMutation({
@@ -76,7 +78,7 @@ export function FrameworkDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["framework", id] });
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to reorder"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to reorder"))),
   });
 
   function startEditFramework() {
@@ -181,7 +183,7 @@ export function FrameworkDetailPage() {
   if (!framework) {
     return (
       <div className="py-12 text-center">
-        <p className="text-gray-500">Framework not found.</p>
+        <p className="text-gray-500">{tr("Framework not found.")}</p>
       </div>
     );
   }
@@ -206,7 +208,7 @@ export function FrameworkDetailPage() {
                   : "bg-gray-100 text-gray-500"
               }
             >
-              {framework.is_active ? "Active" : "Inactive"}
+              {framework.is_active ? tr("Active") : tr("Inactive")}
             </StatusBadge>
           </div>
           {framework.description && (
@@ -218,17 +220,15 @@ export function FrameworkDetailPage() {
             onClick={startEditFramework}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Pencil className="h-4 w-4" />
-            Edit
-          </button>
+            <Pencil className="h-4 w-4" />{tr("Edit")}</button>
           <button
             onClick={async () => {
               if (
                 await confirm({
-                  title: "Delete framework?",
+                  title: tr("Delete framework?"),
                   message:
-                    "Delete this framework? Competencies will be hidden but historical review ratings are preserved.",
-                  confirmLabel: "Delete",
+                    tr("Delete this framework? Competencies will be hidden but historical review ratings are preserved."),
+                  confirmLabel: tr("Delete"),
                   variant: "danger",
                 })
               ) {
@@ -238,19 +238,16 @@ export function FrameworkDetailPage() {
             disabled={deleteFrameworkMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </button>
+            <Trash2 className="h-4 w-4" />{tr("Delete")}</button>
         </div>
       </div>
 
       {/* Framework edit form */}
       {editFramework && (
         <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-4 space-y-3">
-          <h3 className="text-sm font-medium text-gray-900">Edit Framework</h3>
+          <h3 className="text-sm font-medium text-gray-900">{tr("Edit Framework")}</h3>
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Name <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Name")}{" "}<span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -260,7 +257,7 @@ export function FrameworkDetailPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Description</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Description")}</label>
             <textarea
               value={fwForm.description}
               onChange={(e) => setFwForm((p) => ({ ...p, description: e.target.value }))}
@@ -274,9 +271,7 @@ export function FrameworkDetailPage() {
               checked={fwForm.is_active}
               onChange={(e) => setFwForm((p) => ({ ...p, is_active: e.target.checked }))}
               className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-            />
-            Active
-          </label>
+            />{tr("Active")}</label>
           <div className="flex gap-2">
             <button
               onClick={() =>
@@ -289,16 +284,12 @@ export function FrameworkDetailPage() {
               disabled={!fwForm.name || updateFrameworkMutation.isPending}
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
-              <Save className="h-4 w-4" />
-              Save
-            </button>
+              <Save className="h-4 w-4" />{tr("Save")}</button>
             <button
               onClick={() => setEditFramework(false)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              <X className="h-4 w-4" />
-              Cancel
-            </button>
+              <X className="h-4 w-4" />{tr("Cancel")}</button>
           </div>
         </div>
       )}
@@ -306,17 +297,14 @@ export function FrameworkDetailPage() {
       {/* Competencies */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">
-            Competencies ({competencies.length})
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Competencies (")}{competencies.length})
           </h2>
           {!addMode && !editId && (
             <button
               onClick={() => setAddMode(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
-              <Plus className="h-4 w-4" />
-              Add Competency
-            </button>
+              <Plus className="h-4 w-4" />{tr("Add Competency")}</button>
           )}
         </div>
 
@@ -324,12 +312,11 @@ export function FrameworkDetailPage() {
         {(addMode || editId) && (
           <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-4 space-y-3">
             <h3 className="text-sm font-medium text-gray-900">
-              {editId ? "Edit Competency" : "Add Competency"}
+              {editId ? tr("Edit Competency") : tr("Add Competency")}
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Name <span className="text-red-500">*</span>
+                <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Name")}{" "}<span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -339,18 +326,18 @@ export function FrameworkDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Category</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Category")}</label>
                 <input
                   type="text"
                   value={form.category}
                   onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                  placeholder="e.g. Technical, Leadership"
+                  placeholder={tr("e.g. Technical, Leadership")}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Description</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Description")}</label>
               <textarea
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
@@ -360,7 +347,7 @@ export function FrameworkDetailPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Weight</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Weight")}</label>
                 <input
                   type="number"
                   value={form.weight}
@@ -371,7 +358,7 @@ export function FrameworkDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Order</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Order")}</label>
                 <input
                   type="number"
                   value={form.order}
@@ -388,15 +375,13 @@ export function FrameworkDetailPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
-                {editId ? "Update" : "Add"}
+                {editId ? tr("Update") : tr("Add")}
               </button>
               <button
                 onClick={handleCancel}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
-                <X className="h-4 w-4" />
-                Cancel
-              </button>
+                <X className="h-4 w-4" />{tr("Cancel")}</button>
             </div>
           </div>
         )}
@@ -404,9 +389,7 @@ export function FrameworkDetailPage() {
         {/* Competency list */}
         {competencies.length === 0 && !addMode ? (
           <div className="rounded-lg border border-dashed border-gray-300 py-8 text-center">
-            <p className="text-sm text-gray-500">
-              No competencies defined yet. Add your first competency to this framework.
-            </p>
+            <p className="text-sm text-gray-500">{tr("No competencies defined yet. Add your first competency to this framework.")}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -435,8 +418,7 @@ export function FrameworkDetailPage() {
                       <p className="mt-0.5 text-xs text-gray-500 truncate">{comp.description}</p>
                     )}
                   </div>
-                  <span className="text-xs text-gray-400 flex-shrink-0">
-                    Weight: {comp.weight}
+                  <span className="text-xs text-gray-400 flex-shrink-0">{tr("Weight:")}{" "}{comp.weight}
                   </span>
                   <div className="flex gap-1 flex-shrink-0">
                     <button
@@ -449,9 +431,7 @@ export function FrameworkDetailPage() {
                         <ChevronDown className="h-3.5 w-3.5" />
                       ) : (
                         <ChevronRight className="h-3.5 w-3.5" />
-                      )}
-                      Levels
-                    </button>
+                      )}{tr("Levels")}</button>
                     <button
                       onClick={() => startEdit(comp)}
                       className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
@@ -462,9 +442,9 @@ export function FrameworkDetailPage() {
                       onClick={async () => {
                         if (
                           await confirm({
-                            title: "Remove competency?",
-                            message: `Remove competency "${comp.name}"? Historical review ratings are preserved.`,
-                            confirmLabel: "Remove",
+                            title: tr("Remove competency?"),
+                            message: tr("Remove competency \"{{value0}}\"? Historical review ratings are preserved.", {value0: comp.name}),
+                            confirmLabel: tr("Remove"),
                             variant: "danger",
                           })
                         ) {

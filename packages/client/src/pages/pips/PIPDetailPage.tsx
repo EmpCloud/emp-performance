@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,12 +37,12 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  active: "Active",
-  extended: "Extended",
-  completed_success: "Completed (Success)",
-  completed_failure: "Completed (Failure)",
-  cancelled: "Cancelled",
+  get draft() { return tr("Draft"); },
+  get active() { return tr("Active"); },
+  get extended() { return tr("Extended"); },
+  get completed_success() { return tr("Completed (Success)"); },
+  get completed_failure() { return tr("Completed (Failure)"); },
+  get cancelled() { return tr("Cancelled"); },
 };
 
 const OBJ_STATUS_ICON: Record<string, React.ReactNode> = {
@@ -53,10 +54,10 @@ const OBJ_STATUS_ICON: Record<string, React.ReactNode> = {
 };
 
 const OBJ_STATUS_OPTIONS = [
-  { value: "not_started", label: "Not Started" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "completed", label: "Met" },
-  { value: "cancelled", label: "Not Met" },
+  { value: "not_started", get label() { return tr("Not Started"); } },
+  { value: "in_progress", get label() { return tr("In Progress"); } },
+  { value: "completed", get label() { return tr("Met"); } },
+  { value: "cancelled", get label() { return tr("Not Met"); } },
 ];
 
 interface PIPFull extends PerformanceImprovementPlan {
@@ -67,6 +68,7 @@ interface PIPFull extends PerformanceImprovementPlan {
 }
 
 export function PIPDetailPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -134,28 +136,28 @@ export function PIPDetailPage() {
       setEditingObjId(null);
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update objective"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update objective"))),
   });
 
   const deleteObjectiveMutation = useMutation({
     mutationFn: (objId: string) => apiDelete(`/pips/${id}/objectives/${objId}`),
     onSuccess: () => {
-      toast.success("Objective removed");
+      toast.success(tr("Objective removed"));
       queryClient.invalidateQueries({ queryKey: ["pip", id] });
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to remove objective"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to remove objective"))),
   });
 
   const editPipMutation = useMutation({
     mutationFn: (body: any) => apiPut(`/pips/${id}`, body),
     onSuccess: () => {
-      toast.success("PIP updated");
+      toast.success(tr("PIP updated"));
       queryClient.invalidateQueries({ queryKey: ["pip", id] });
       setShowEdit(false);
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update PIP"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update PIP"))),
   });
 
   function openEdit() {
@@ -177,9 +179,9 @@ export function PIPDetailPage() {
   async function handleDeleteObjective(obj: PIPObjective) {
     if (
       await confirm({
-        title: "Remove objective?",
-        message: `Remove the objective "${obj.title}"?`,
-        confirmLabel: "Remove",
+        title: tr("Remove objective?"),
+        message: tr("Remove the objective \"{{value0}}\"?", {value0: obj.title}),
+        confirmLabel: tr("Remove"),
         variant: "danger",
       })
     ) {
@@ -225,10 +227,8 @@ export function PIPDetailPage() {
   if (error || !pip) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-        <p className="text-sm text-red-600">Failed to load PIP details.</p>
-        <Link to="/pips" className="mt-2 text-sm text-brand-600 hover:underline">
-          Back to PIPs
-        </Link>
+        <p className="text-sm text-red-600">{tr("Failed to load PIP details.")}</p>
+        <Link to="/pips" className="mt-2 text-sm text-brand-600 hover:underline">{tr("Back to PIPs")}</Link>
       </div>
     );
   }
@@ -244,8 +244,7 @@ export function PIPDetailPage() {
         </Link>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-900">
-              PIP - {pip.employee_name ?? `Employee #${pip.employee_id}`}
+            <h1 className="text-2xl font-bold text-gray-900">{tr("PIP -")}{" "}{pip.employee_name ?? tr("Employee #{{value0}}", {value0: pip.employee_id})}
             </h1>
             <StatusBadge colorClass={STATUS_COLORS[pip.status]}>
               {STATUS_LABELS[pip.status]}
@@ -259,22 +258,16 @@ export function PIPDetailPage() {
               onClick={openEdit}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              <Pencil className="h-4 w-4" />
-              Edit
-            </button>
+              <Pencil className="h-4 w-4" />{tr("Edit")}</button>
             <button
               onClick={() => setShowExtend(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              <CalendarPlus className="h-4 w-4" />
-              Extend
-            </button>
+              <CalendarPlus className="h-4 w-4" />{tr("Extend")}</button>
             <button
               onClick={() => setShowClose(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800"
-            >
-              Close PIP
-            </button>
+            >{tr("Close PIP")}</button>
           </div>
         )}
       </div>
@@ -283,46 +276,35 @@ export function PIPDetailPage() {
       <div className="rounded-lg border border-gray-200 bg-white p-5 mb-6">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Start Date
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Start Date")}</p>
             <p className="mt-1 text-sm text-gray-900">{formatDate(pip.start_date)}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              End Date
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("End Date")}</p>
             <p className="mt-1 text-sm text-gray-900">
               {pip.extended_end_date
                 ? formatDate(pip.extended_end_date)
                 : formatDate(pip.end_date)}
               {pip.extended_end_date && (
-                <span className="ml-1 text-xs text-amber-600">(extended)</span>
+                <span className="ml-1 text-xs text-amber-600">{tr("(extended)")}</span>
               )}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Manager
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Manager")}</p>
             <p className="mt-1 text-sm text-gray-900">
               {pip.manager_name ?? `#${pip.manager_id}`}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Objectives Progress
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Objectives Progress")}</p>
             <p className="mt-1 text-sm text-gray-900">
-              {objectivesMet}/{pip.objectives.length} met
-            </p>
+              {tr("{{met, number}}/{{total, number}} met", {met:objectivesMet,total:pip.objectives.length})}</p>
           </div>
         </div>
         {pip.outcome_notes && (
           <div className="mt-4 border-t border-gray-100 pt-4">
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Outcome Notes
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Outcome Notes")}</p>
             <p className="mt-1 text-sm text-gray-700">{pip.outcome_notes}</p>
           </div>
         )}
@@ -333,21 +315,19 @@ export function PIPDetailPage() {
         <div className="lg:col-span-2">
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Objectives</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Objectives")}</h2>
               {isActive && (
                 <button
                   onClick={() => setShowAddObjective(true)}
                   className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add
-                </button>
+                  <Plus className="h-3.5 w-3.5" />{tr("Add")}</button>
               )}
             </div>
 
             {pip.objectives.length === 0 && !showAddObjective && (
               <div className="p-8 text-center">
-                <p className="text-sm text-gray-500">No objectives defined yet.</p>
+                <p className="text-sm text-gray-500">{tr("No objectives defined yet.")}</p>
               </div>
             )}
 
@@ -360,13 +340,13 @@ export function PIPDetailPage() {
                         type="text"
                         value={editObjTitle}
                         onChange={(e) => setEditObjTitle(e.target.value)}
-                        placeholder="Objective title"
+                        placeholder={tr("Objective title")}
                         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                       />
                       <textarea
                         value={editObjDescription}
                         onChange={(e) => setEditObjDescription(e.target.value)}
-                        placeholder="Description (optional)"
+                        placeholder={tr("Description (optional)")}
                         rows={2}
                         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                       />
@@ -374,7 +354,7 @@ export function PIPDetailPage() {
                         type="text"
                         value={editObjCriteria}
                         onChange={(e) => setEditObjCriteria(e.target.value)}
-                        placeholder="Success criteria (optional)"
+                        placeholder={tr("Success criteria (optional)")}
                         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                       />
                       <input
@@ -398,15 +378,11 @@ export function PIPDetailPage() {
                           }
                           disabled={!editObjTitle.trim() || updateObjectiveMutation.isPending}
                           className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-                        >
-                          Save
-                        </button>
+                        >{tr("Save")}</button>
                         <button
                           onClick={() => setEditingObjId(null)}
                           className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        >
-                          Cancel
-                        </button>
+                        >{tr("Cancel")}</button>
                       </div>
                     </div>
                   ) : (
@@ -420,13 +396,11 @@ export function PIPDetailPage() {
                           <p className="mt-0.5 text-xs text-gray-500">{obj.description}</p>
                         )}
                         {obj.success_criteria && (
-                          <p className="mt-1 text-xs text-gray-400">
-                            Success: {obj.success_criteria}
+                          <p className="mt-1 text-xs text-gray-400">{tr("Success:")}{" "}{obj.success_criteria}
                           </p>
                         )}
                         {obj.due_date && (
-                          <p className="mt-1 text-xs text-gray-400">
-                            Due: {formatDate(obj.due_date)}
+                          <p className="mt-1 text-xs text-gray-400">{tr("Due:")}{" "}{formatDate(obj.due_date)}
                           </p>
                         )}
                       </div>
@@ -450,7 +424,7 @@ export function PIPDetailPage() {
                           </select>
                           <button
                             onClick={() => startEditObjective(obj)}
-                            title="Edit objective"
+                            title={tr("Edit objective")}
                             className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -458,7 +432,7 @@ export function PIPDetailPage() {
                           <button
                             onClick={() => handleDeleteObjective(obj)}
                             disabled={deleteObjectiveMutation.isPending}
-                            title="Delete objective"
+                            title={tr("Delete objective")}
                             className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -477,13 +451,13 @@ export function PIPDetailPage() {
                 <div className="space-y-3">
                   <input
                     type="text"
-                    placeholder="Objective title"
+                    placeholder={tr("Objective title")}
                     value={objTitle}
                     onChange={(e) => setObjTitle(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   />
                   <textarea
-                    placeholder="Description (optional)"
+                    placeholder={tr("Description (optional)")}
                     value={objDescription}
                     onChange={(e) => setObjDescription(e.target.value)}
                     rows={2}
@@ -491,7 +465,7 @@ export function PIPDetailPage() {
                   />
                   <input
                     type="text"
-                    placeholder="Success criteria (optional)"
+                    placeholder={tr("Success criteria (optional)")}
                     value={objCriteria}
                     onChange={(e) => setObjCriteria(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -515,14 +489,12 @@ export function PIPDetailPage() {
                       disabled={!objTitle.trim() || addObjectiveMutation.isPending}
                       className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                     >
-                      {addObjectiveMutation.isPending ? "Adding..." : "Add Objective"}
+                      {addObjectiveMutation.isPending ? tr("Adding...") : tr("Add Objective")}
                     </button>
                     <button
                       onClick={() => setShowAddObjective(false)}
                       className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
+                    >{tr("Cancel")}</button>
                   </div>
                 </div>
               </div>
@@ -534,15 +506,13 @@ export function PIPDetailPage() {
         <div>
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Updates</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Updates")}</h2>
               {isActive && (
                 <button
                   onClick={() => setShowAddUpdate(true)}
                   className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add
-                </button>
+                  <Plus className="h-3.5 w-3.5" />{tr("Add")}</button>
               )}
             </div>
 
@@ -550,16 +520,14 @@ export function PIPDetailPage() {
               <div className="border-b border-gray-200 px-5 py-4 bg-gray-50">
                 <div className="space-y-3">
                   <textarea
-                    placeholder="Add an update or note..."
+                    placeholder={tr("Add an update or note...")}
                     value={updateNotes}
                     onChange={(e) => setUpdateNotes(e.target.value)}
                     rows={3}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   />
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
-                      Progress Rating (optional, 1-5)
-                    </label>
+                    <label className="block text-xs text-gray-500 mb-1">{tr("Progress Rating (optional, 1-5)")}</label>
                     <input
                       type="number"
                       min={1}
@@ -582,14 +550,12 @@ export function PIPDetailPage() {
                       disabled={!updateNotes.trim() || addUpdateMutation.isPending}
                       className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                     >
-                      {addUpdateMutation.isPending ? "Saving..." : "Add Update"}
+                      {addUpdateMutation.isPending ? tr("Saving...") : tr("Add Update")}
                     </button>
                     <button
                       onClick={() => setShowAddUpdate(false)}
                       className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
+                    >{tr("Cancel")}</button>
                   </div>
                 </div>
               </div>
@@ -598,7 +564,7 @@ export function PIPDetailPage() {
             {pip.updates.length === 0 && !showAddUpdate && (
               <div className="p-8 text-center">
                 <MessageSquare className="mx-auto h-8 w-8 text-gray-300" />
-                <p className="mt-2 text-sm text-gray-500">No updates yet.</p>
+                <p className="mt-2 text-sm text-gray-500">{tr("No updates yet.")}</p>
               </div>
             )}
 
@@ -609,8 +575,7 @@ export function PIPDetailPage() {
                     <Calendar className="h-3 w-3" />
                     {formatDate(update.created_at)}
                     {update.progress_rating && (
-                      <span className="ml-auto rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">
-                        Rating: {update.progress_rating}/5
+                      <span className="ml-auto rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">{tr("Rating:")}{" "}{update.progress_rating}/5
                       </span>
                     )}
                   </div>
@@ -626,22 +591,20 @@ export function PIPDetailPage() {
       {showClose && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">Close PIP</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Select the outcome for this performance improvement plan.
-            </p>
+            <h3 className="text-lg font-semibold text-gray-900">{tr("Close PIP")}</h3>
+            <p className="mt-1 text-sm text-gray-500">{tr("Select the outcome for this performance improvement plan.")}</p>
             <div className="mt-4 space-y-3">
               <select
                 value={closeOutcome}
                 onChange={(e) => setCloseOutcome(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="completed_success">Completed (Success)</option>
-                <option value="completed_failure">Completed (Failure)</option>
-                <option value="cancelled">Cancelled</option>
+                <option value="completed_success">{tr("Completed (Success)")}</option>
+                <option value="completed_failure">{tr("Completed (Failure)")}</option>
+                <option value="cancelled">{tr("Cancelled")}</option>
               </select>
               <textarea
-                placeholder="Outcome notes (optional)"
+                placeholder={tr("Outcome notes (optional)")}
                 value={closeNotes}
                 onChange={(e) => setCloseNotes(e.target.value)}
                 rows={3}
@@ -651,9 +614,7 @@ export function PIPDetailPage() {
                 <button
                   onClick={() => setShowClose(false)}
                   className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                >{tr("Cancel")}</button>
                 <button
                   onClick={() =>
                     closeMutation.mutate({
@@ -664,7 +625,7 @@ export function PIPDetailPage() {
                   disabled={closeMutation.isPending}
                   className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                 >
-                  {closeMutation.isPending ? "Closing..." : "Close PIP"}
+                  {closeMutation.isPending ? tr("Closing...") : tr("Close PIP")}
                 </button>
               </div>
             </div>
@@ -676,13 +637,11 @@ export function PIPDetailPage() {
       {showEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">Edit PIP</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Update the reason and plan dates.
-            </p>
+            <h3 className="text-lg font-semibold text-gray-900">{tr("Edit PIP")}</h3>
+            <p className="mt-1 text-sm text-gray-500">{tr("Update the reason and plan dates.")}</p>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Reason</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{tr("Reason")}</label>
                 <textarea
                   value={editReason}
                   onChange={(e) => setEditReason(e.target.value)}
@@ -692,7 +651,7 @@ export function PIPDetailPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Start Date</label>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{tr("Start Date")}</label>
                   <input
                     type="date"
                     value={editStartDate}
@@ -701,7 +660,7 @@ export function PIPDetailPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">End Date</label>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{tr("End Date")}</label>
                   <input
                     type="date"
                     value={editEndDate}
@@ -712,15 +671,13 @@ export function PIPDetailPage() {
                 </div>
               </div>
               {editStartDate && editEndDate && editEndDate < editStartDate && (
-                <p className="text-xs text-red-600">End date cannot be before start date.</p>
+                <p className="text-xs text-red-600">{tr("End date cannot be before start date.")}</p>
               )}
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => setShowEdit(false)}
                   className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                >{tr("Cancel")}</button>
                 <button
                   onClick={() =>
                     editPipMutation.mutate({
@@ -736,7 +693,7 @@ export function PIPDetailPage() {
                   }
                   className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                 >
-                  {editPipMutation.isPending ? "Saving..." : "Save Changes"}
+                  {editPipMutation.isPending ? tr("Saving...") : tr("Save Changes")}
                 </button>
               </div>
             </div>
@@ -748,8 +705,8 @@ export function PIPDetailPage() {
       {showExtend && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">Extend PIP</h3>
-            <p className="mt-1 text-sm text-gray-500">Set a new end date for this PIP.</p>
+            <h3 className="text-lg font-semibold text-gray-900">{tr("Extend PIP")}</h3>
+            <p className="mt-1 text-sm text-gray-500">{tr("Set a new end date for this PIP.")}</p>
             <div className="mt-4 space-y-3">
               <input
                 type="date"
@@ -761,9 +718,7 @@ export function PIPDetailPage() {
                 <button
                   onClick={() => setShowExtend(false)}
                   className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                >{tr("Cancel")}</button>
                 <button
                   onClick={() =>
                     extendMutation.mutate({ end_date: extendDate })
@@ -771,7 +726,7 @@ export function PIPDetailPage() {
                   disabled={!extendDate || extendMutation.isPending}
                   className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                 >
-                  {extendMutation.isPending ? "Extending..." : "Extend"}
+                  {extendMutation.isPending ? tr("Extending...") : tr("Extend")}
                 </button>
               </div>
             </div>

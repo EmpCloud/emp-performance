@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState, useRef, useEffect, useId } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ interface PaginatedNotifications {
 }
 
 export function NotificationBell() {
+  useModuleLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const panelId = useId();
@@ -70,7 +72,7 @@ export function NotificationBell() {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
     onError: () => {
-      toast.error("Could not mark this notification as read. Please try again from Notifications.");
+      toast.error(tr("Could not mark this notification as read. Please try again from Notifications."));
     },
   });
 
@@ -80,7 +82,7 @@ export function NotificationBell() {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
     onError: () => {
-      toast.error("Could not mark all notifications as read. Please try again.");
+      toast.error(tr("Could not mark all notifications as read. Please try again."));
     },
   });
 
@@ -133,7 +135,7 @@ export function NotificationBell() {
       {open && (
         <div id={panelId} className="fixed inset-x-4 top-16 z-50 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-80">
           <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-4 py-3">
-            <span className="text-sm font-semibold text-gray-900">Notifications</span>
+            <span className="text-sm font-semibold text-gray-900">{tr("Notifications")}</span>
             {unread !== undefined && unread > 0 && (
               <button
                 onClick={() => markAll.mutate()}
@@ -141,7 +143,7 @@ export function NotificationBell() {
                 className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" />
-                {markAll.isPending ? "Marking as read…" : "Mark all read"}
+                {markAll.isPending ? tr("Marking as read…") : tr("Mark all read")}
               </button>
             )}
           </div>
@@ -149,36 +151,32 @@ export function NotificationBell() {
           <div className="min-h-0 max-h-96 flex-1 overflow-y-auto">
             {unreadError && (
               <div role="alert" className="border-b border-gray-100 px-4 py-3 text-sm text-red-600">
-                <p>Unread count unavailable.</p>
+                <p>{tr("Unread count unavailable.")}</p>
                 <button
                   type="button"
                   onClick={() => { void refetchUnread(); }}
                   disabled={unreadFetching}
                   className="mt-2 font-medium text-brand-600 hover:underline disabled:opacity-50"
-                >
-                  Retry unread count
-                </button>
+                >{tr("Retry unread count")}</button>
               </div>
             )}
 
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 role="status" aria-label="Loading notifications" className="h-5 w-5 animate-spin text-gray-300" />
+                <Loader2 role="status" aria-label={tr("Loading notifications")} className="h-5 w-5 animate-spin text-gray-300" />
               </div>
             ) : feedError ? (
               <div role="alert" className="px-4 py-6 text-center text-sm text-red-600">
-                <p>Unable to load notifications.</p>
+                <p>{tr("Unable to load notifications.")}</p>
                 <button
                   type="button"
                   onClick={() => { void refetchFeed(); }}
                   disabled={feedFetching}
                   className="mt-2 font-medium text-brand-600 hover:underline disabled:opacity-50"
-                >
-                  Retry notifications
-                </button>
+                >{tr("Retry notifications")}</button>
               </div>
             ) : items.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-gray-400">No notifications yet</p>
+              <p className="px-4 py-8 text-center text-sm text-gray-400">{tr("No notifications yet")}</p>
             ) : (
               items.map((n) => (
                 <button
@@ -206,9 +204,7 @@ export function NotificationBell() {
               navigate("/notifications");
             }}
             className="block w-full shrink-0 rounded-b-xl border-t border-gray-100 px-4 py-2.5 text-center text-sm font-medium text-brand-600 hover:bg-gray-50"
-          >
-            View all
-          </button>
+          >{tr("View all")}</button>
         </div>
       )}
     </div>

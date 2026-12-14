@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useQuery } from "@tanstack/react-query";
 import {
   Route,
@@ -37,6 +38,7 @@ interface CareerTrack {
 }
 
 export function MyCareerPage() {
+  useModuleLocale();
   const user = useAuthStore((s) => s.user);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -52,14 +54,11 @@ export function MyCareerPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">My Career</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        Your career path, current level, and next steps.
-      </p>
+      <h1 className="text-2xl font-bold text-gray-900">{tr("My Career")}</h1>
+      <p className="mt-1 text-sm text-gray-500">{tr("Your career path, current level, and next steps.")}</p>
 
       {isError ? (
-        <div role="alert" className="mt-8 text-red-600">Unable to load your career path.
-          <button className="ml-3 underline" onClick={() => { void refetch(); }}>Retry</button>
+        <div role="alert" className="mt-8 text-red-600">{tr("Unable to load your career path.")}<button className="ml-3 underline" onClick={() => { void refetch(); }}>{tr("Retry")}</button>
         </div>
       ) : isLoading ? (
         <div className="mt-8 flex justify-center">
@@ -68,8 +67,8 @@ export function MyCareerPage() {
       ) : tracks.length === 0 ? (
         <EmptyState
           icon={Route}
-          title="No career path assigned"
-          description="Ask your manager or HR to assign you to a career path."
+          title={tr("No career path assigned")}
+          description={tr("Ask your manager or HR to assign you to a career path.")}
         />
       ) : (
         <div className="mt-6 space-y-6">
@@ -85,7 +84,7 @@ export function MyCareerPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900">
-                    {track.path?.name || "Career Path"}
+                    {track.path?.name || tr("Career Path")}
                   </h2>
                   {track.path?.department && (
                     <p className="text-sm text-gray-500">{track.path.department}</p>
@@ -98,16 +97,16 @@ export function MyCareerPage() {
                 <div className="rounded-lg border-2 border-brand-200 bg-brand-50/30 p-4 mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle2 className="h-5 w-5 text-brand-600" />
-                    <span className="text-sm font-medium text-brand-700">Current Level</span>
+                    <span className="text-sm font-medium text-brand-700">{tr("Current Level")}</span>
                   </div>
                   <h3 className="text-lg font-bold text-gray-900">{track.currentLevel.title}</h3>
                   <div className="flex items-center gap-1 mt-1 text-sm text-gray-500">
-                    <span>Level {track.currentLevel.level}</span>
+                    <span>{tr("Level")}{" "}{track.currentLevel.level}</span>
                     {track.currentLevel.min_years_experience != null && (
                       <>
                         <span className="mx-1 text-gray-300">|</span>
                         <Clock className="h-3.5 w-3.5" />
-                        <span>{track.currentLevel.min_years_experience}+ years</span>
+                        <span>{tr("{{count, number}}+ years", {count:track.currentLevel.min_years_experience})}</span>
                       </>
                     )}
                   </div>
@@ -128,16 +127,16 @@ export function MyCareerPage() {
                   <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Circle className="h-5 w-5 text-gray-400" />
-                      <span className="text-sm font-medium text-gray-500">Target Level</span>
+                      <span className="text-sm font-medium text-gray-500">{tr("Target Level")}</span>
                     </div>
                     <h3 className="text-lg font-bold text-gray-900">{track.targetLevel.title}</h3>
                     <div className="flex items-center gap-1 mt-1 text-sm text-gray-500">
-                      <span>Level {track.targetLevel.level}</span>
+                      <span>{tr("Level")}{" "}{track.targetLevel.level}</span>
                       {track.targetLevel.min_years_experience != null && (
                         <>
                           <span className="mx-1 text-gray-300">|</span>
                           <Clock className="h-3.5 w-3.5" />
-                          <span>{track.targetLevel.min_years_experience}+ years</span>
+                          <span>{tr("{{count, number}}+ years", {count:track.targetLevel.min_years_experience})}</span>
                         </>
                       )}
                     </div>
@@ -148,9 +147,7 @@ export function MyCareerPage() {
                     {/* Requirements / Competency Gaps */}
                     {track.targetLevel.requirements && (
                       <div className="mt-3 rounded-lg bg-white border border-gray-200 p-3">
-                        <p className="text-xs font-semibold text-gray-500 uppercase mb-1">
-                          Requirements to Reach This Level
-                        </p>
+                        <p className="text-xs font-semibold text-gray-500 uppercase mb-1">{tr("Requirements to Reach This Level")}</p>
                         <p className="text-sm text-gray-700">{track.targetLevel.requirements}</p>
                       </div>
                     )}

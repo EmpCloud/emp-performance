@@ -15,9 +15,13 @@ export function getInitials(name: string): string {
 }
 
 export function formatDate(date: string | Date, locale?: string): string {
+  // Calendar dates are local days, rather than UTC instants that may shift a day.
+  const value = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(`${date}T00:00:00`)
+    : new Date(date);
   return new Intl.DateTimeFormat(locale || document.documentElement.lang || "en", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+  }).format(value);
 }

@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ interface CareerPathDetail {
 }
 
 export function CareerPathDetailPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -94,43 +96,43 @@ export function CareerPathDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["career-paths", id] });
       queryClient.invalidateQueries({ queryKey: ["career-paths"] });
-      toast.success("Career path updated");
+      toast.success(tr("Career path updated"));
       setEditPath(false);
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update path"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update path"))),
   });
 
   const deletePathMutation = useMutation({
     mutationFn: () => apiDelete(`/career-paths/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["career-paths"] });
-      toast.success("Career path deleted");
+      toast.success(tr("Career path deleted"));
       navigate("/career-paths");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to delete path"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete path"))),
   });
 
   const assignTrackMutation = useMutation({
     mutationFn: (body: any) => apiPost(`/career-paths/tracks/assign`, body),
     onSuccess: () => {
-      toast.success("Employee assigned to track");
+      toast.success(tr("Employee assigned to track"));
       setShowAssign(false);
       setAssignForm({ employeeId: "", currentLevelId: "", targetLevelId: "" });
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to assign track"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to assign track"))),
   });
 
   const addLevelMutation = useMutation({
     mutationFn: (body: any) => apiPost(`/career-paths/${id}/levels`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["career-paths", id] });
-      toast.success("Level added");
+      toast.success(tr("Level added"));
       resetLevelForm();
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to add level"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to add level"))),
   });
 
   const updateLevelMutation = useMutation({
@@ -138,17 +140,17 @@ export function CareerPathDetailPage() {
       apiPut(`/career-paths/levels/${levelId}`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["career-paths", id] });
-      toast.success("Level updated");
+      toast.success(tr("Level updated"));
       setEditingLevel(null);
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to update level"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update level"))),
   });
 
   const deleteLevelMutation = useMutation({
     mutationFn: (levelId: string) => apiDelete(`/career-paths/levels/${levelId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["career-paths", id] });
-      toast.success("Level removed");
+      toast.success(tr("Level removed"));
     },
   });
 
@@ -186,7 +188,7 @@ export function CareerPathDetailPage() {
   function handleAssign(e: React.FormEvent) {
     e.preventDefault();
     if (!assignForm.employeeId || !assignForm.currentLevelId) {
-      toast.error("Select an employee and current level");
+      toast.error(tr("Select an employee and current level"));
       return;
     }
     assignTrackMutation.mutate({
@@ -210,10 +212,8 @@ export function CareerPathDetailPage() {
   if (!path) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Career path not found.</p>
-        <Link to="/career-paths" className="mt-2 text-brand-600 underline">
-          Back to list
-        </Link>
+        <p className="text-gray-500">{tr("Career path not found.")}</p>
+        <Link to="/career-paths" className="mt-2 text-brand-600 underline">{tr("Back to list")}</Link>
       </div>
     );
   }
@@ -244,7 +244,7 @@ export function CareerPathDetailPage() {
             }
             className="px-3 py-1"
           >
-            {path.is_active ? "Active" : "Inactive"}
+            {path.is_active ? tr("Active") : tr("Inactive")}
           </StatusBadge>
           <button
             onClick={() => {
@@ -253,23 +253,19 @@ export function CareerPathDetailPage() {
             }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <UserPlus className="h-4 w-4" />
-            Assign Employee
-          </button>
+            <UserPlus className="h-4 w-4" />{tr("Assign Employee")}</button>
           <button
             onClick={startEditPath}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Pencil className="h-4 w-4" />
-            Edit
-          </button>
+            <Pencil className="h-4 w-4" />{tr("Edit")}</button>
           <button
             onClick={async () => {
               if (
                 await confirm({
-                  title: "Delete career path?",
-                  message: "Delete this career path? This cannot be undone.",
-                  confirmLabel: "Delete",
+                  title: tr("Delete career path?"),
+                  message: tr("Delete this career path? This cannot be undone."),
+                  confirmLabel: tr("Delete"),
                   variant: "danger",
                 })
               ) {
@@ -279,19 +275,17 @@ export function CareerPathDetailPage() {
             disabled={deletePathMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </button>
+            <Trash2 className="h-4 w-4" />{tr("Delete")}</button>
         </div>
       </div>
 
       {/* Path edit form (CP3) */}
       {editPath && (
         <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/30 p-5 space-y-3">
-          <h3 className="font-medium text-gray-900">Edit Career Path</h3>
+          <h3 className="font-medium text-gray-900">{tr("Edit Career Path")}</h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Name</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Name")}</label>
               <input
                 value={pathForm.name}
                 onChange={(e) => setPathForm((p) => ({ ...p, name: e.target.value }))}
@@ -299,7 +293,7 @@ export function CareerPathDetailPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Department</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Department")}</label>
               <input
                 value={pathForm.department}
                 onChange={(e) => setPathForm((p) => ({ ...p, department: e.target.value }))}
@@ -308,7 +302,7 @@ export function CareerPathDetailPage() {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Description</label>
+            <label className="block text-sm font-medium text-gray-700">{tr("Description")}</label>
             <textarea
               value={pathForm.description}
               onChange={(e) => setPathForm((p) => ({ ...p, description: e.target.value }))}
@@ -322,9 +316,7 @@ export function CareerPathDetailPage() {
               checked={pathForm.is_active}
               onChange={(e) => setPathForm((p) => ({ ...p, is_active: e.target.checked }))}
               className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-            />
-            Active
-          </label>
+            />{tr("Active")}</label>
           <div className="flex gap-2">
             <button
               onClick={() =>
@@ -337,15 +329,11 @@ export function CareerPathDetailPage() {
               }
               disabled={!pathForm.name || updatePathMutation.isPending}
               className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              Save
-            </button>
+            >{tr("Save")}</button>
             <button
               onClick={() => setEditPath(false)}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
+            >{tr("Cancel")}</button>
           </div>
         </div>
       )}
@@ -355,7 +343,7 @@ export function CareerPathDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Assign Employee to Track</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{tr("Assign Employee to Track")}</h2>
               <button
                 onClick={() => setShowAssign(false)}
                 className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
@@ -365,8 +353,7 @@ export function CareerPathDetailPage() {
             </div>
             <form onSubmit={handleAssign} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Employee <span className="text-red-500">*</span>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Employee")}{" "}<span className="text-red-500">*</span>
                 </label>
                 <select
                   value={assignForm.employeeId}
@@ -374,7 +361,7 @@ export function CareerPathDetailPage() {
                   required
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">— Select an employee —</option>
+                  <option value="">{tr("— Select an employee —")}</option>
                   {orgUsers.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.full_name} ({u.email})
@@ -383,8 +370,7 @@ export function CareerPathDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Current Level <span className="text-red-500">*</span>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Current Level")}{" "}<span className="text-red-500">*</span>
                 </label>
                 <select
                   value={assignForm.currentLevelId}
@@ -392,7 +378,7 @@ export function CareerPathDetailPage() {
                   required
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">— Select level —</option>
+                  <option value="">{tr("— Select level —")}</option>
                   {(path.levels || []).map((lvl) => (
                     <option key={lvl.id} value={lvl.id}>
                       L{lvl.level} — {lvl.title}
@@ -401,15 +387,13 @@ export function CareerPathDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Target Level
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Target Level")}</label>
                 <select
                   value={assignForm.targetLevelId}
                   onChange={(e) => setAssignForm((p) => ({ ...p, targetLevelId: e.target.value }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">— None —</option>
+                  <option value="">{tr("— None —")}</option>
                   {(path.levels || []).map((lvl) => (
                     <option key={lvl.id} value={lvl.id}>
                       L{lvl.level} — {lvl.title}
@@ -422,17 +406,13 @@ export function CareerPathDetailPage() {
                   type="button"
                   onClick={() => setShowAssign(false)}
                   className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                >{tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={assignTrackMutation.isPending}
                   className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                 >
-                  {assignTrackMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Assign
-                </button>
+                  {assignTrackMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{tr("Assign")}</button>
               </div>
             </form>
           </div>
@@ -442,7 +422,7 @@ export function CareerPathDetailPage() {
       {/* Career Ladder */}
       <div className="mt-8">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Career Ladder</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Career Ladder")}</h2>
           <button
             onClick={() => {
               setShowAddLevel(true);
@@ -450,9 +430,7 @@ export function CareerPathDetailPage() {
             }}
             className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
           >
-            <Plus className="h-4 w-4" />
-            Add Level
-          </button>
+            <Plus className="h-4 w-4" />{tr("Add Level")}</button>
         </div>
 
         {/* Levels stacked vertically */}
@@ -471,9 +449,9 @@ export function CareerPathDetailPage() {
               onDelete={async () => {
                 if (
                   await confirm({
-                    title: "Remove level?",
-                    message: "Remove this level?",
-                    confirmLabel: "Remove",
+                    title: tr("Remove level?"),
+                    message: tr("Remove this level?"),
+                    confirmLabel: tr("Remove"),
                     variant: "danger",
                   })
                 )
@@ -485,7 +463,7 @@ export function CareerPathDetailPage() {
           {path.levels?.length === 0 && !showAddLevel && (
             <EmptyState
               icon={Award}
-              title="No levels defined yet. Add your first level."
+              title={tr("No levels defined yet. Add your first level.")}
               className=""
             />
           )}
@@ -497,20 +475,20 @@ export function CareerPathDetailPage() {
             onSubmit={handleAddLevel}
             className="mt-4 rounded-xl border border-brand-200 bg-brand-50/30 p-5 space-y-3"
           >
-            <h3 className="font-medium text-gray-900">New Level</h3>
+            <h3 className="font-medium text-gray-900">{tr("New Level")}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Title</label>
+                <label className="block text-sm font-medium text-gray-700">{tr("Title")}</label>
                 <input
                   value={levelTitle}
                   onChange={(e) => setLevelTitle(e.target.value)}
                   required
                   className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                  placeholder="e.g. Senior Engineer"
+                  placeholder={tr("e.g. Senior Engineer")}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Level Number</label>
+                <label className="block text-sm font-medium text-gray-700">{tr("Level Number")}</label>
                 <input
                   type="number"
                   value={levelNum}
@@ -522,27 +500,27 @@ export function CareerPathDetailPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Description</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Description")}</label>
               <textarea
                 value={levelDesc}
                 onChange={(e) => setLevelDesc(e.target.value)}
                 rows={2}
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                placeholder="Describe this level..."
+                placeholder={tr("Describe this level...")}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Requirements</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Requirements")}</label>
               <textarea
                 value={levelReqs}
                 onChange={(e) => setLevelReqs(e.target.value)}
                 rows={2}
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                placeholder="Skills and competencies required..."
+                placeholder={tr("Skills and competencies required...")}
               />
             </div>
             <div className="w-48">
-              <label className="block text-sm font-medium text-gray-700">Min Years Experience</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Min Years Experience")}</label>
               <input
                 type="number"
                 step="0.5"
@@ -558,15 +536,13 @@ export function CareerPathDetailPage() {
                 disabled={addLevelMutation.isPending}
                 className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
               >
-                {addLevelMutation.isPending ? "Adding..." : "Add Level"}
+                {addLevelMutation.isPending ? tr("Adding...") : tr("Add Level")}
               </button>
               <button
                 type="button"
                 onClick={resetLevelForm}
                 className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
+              >{tr("Cancel")}</button>
             </div>
           </form>
         )}
@@ -592,6 +568,7 @@ function LevelCard({
   onSaveEdit: (data: any) => void;
   onDelete: () => void;
 }) {
+  useModuleLocale();
   const [title, setTitle] = useState(level.title);
   const [desc, setDesc] = useState(level.description || "");
   const [reqs, setReqs] = useState(level.requirements || "");
@@ -609,7 +586,7 @@ function LevelCard({
           <input
             value={exp}
             onChange={(e) => setExp(e.target.value)}
-            placeholder="Min years exp"
+            placeholder={tr("Min years exp")}
             type="number"
             step="0.5"
             className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -619,14 +596,14 @@ function LevelCard({
           value={desc}
           onChange={(e) => setDesc(e.target.value)}
           rows={2}
-          placeholder="Description"
+          placeholder={tr("Description")}
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
         <textarea
           value={reqs}
           onChange={(e) => setReqs(e.target.value)}
           rows={2}
-          placeholder="Requirements"
+          placeholder={tr("Requirements")}
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         />
         <div className="flex gap-2">
@@ -641,14 +618,12 @@ function LevelCard({
             }
             className="flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
           >
-            <Check className="h-3.5 w-3.5" /> Save
-          </button>
+            <Check className="h-3.5 w-3.5" />{tr("Save")}</button>
           <button
             onClick={onCancelEdit}
             className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <X className="h-3.5 w-3.5" /> Cancel
-          </button>
+            <X className="h-3.5 w-3.5" />{tr("Cancel")}</button>
         </div>
       </div>
     );
@@ -674,8 +649,7 @@ function LevelCard({
             {level.min_years_experience != null && (
               <div className="flex items-center gap-1 mt-0.5 text-xs text-gray-500">
                 <Clock className="h-3 w-3" />
-                {level.min_years_experience}+ years experience
-              </div>
+                {tr("{{count, number}}+ years experience", {count: level.min_years_experience})}</div>
             )}
           </div>
         </div>
@@ -697,7 +671,7 @@ function LevelCard({
       {level.description && <p className="mt-2 text-sm text-gray-600">{level.description}</p>}
       {level.requirements && (
         <div className="mt-2">
-          <p className="text-xs font-medium text-gray-500 uppercase">Requirements</p>
+          <p className="text-xs font-medium text-gray-500 uppercase">{tr("Requirements")}</p>
           <p className="mt-0.5 text-sm text-gray-600">{level.requirements}</p>
         </div>
       )}

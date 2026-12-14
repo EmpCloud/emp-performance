@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -13,13 +14,13 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import type { PerformanceImprovementPlan, PaginatedResponse } from "@emp-performance/shared";
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
-  { value: "created_at:desc", label: "Newest first" },
-  { value: "created_at:asc", label: "Oldest first" },
-  { value: "start_date:desc", label: "Start date (latest)" },
-  { value: "start_date:asc", label: "Start date (earliest)" },
-  { value: "end_date:asc", label: "End date (soonest)" },
-  { value: "end_date:desc", label: "End date (latest)" },
-  { value: "status:asc", label: "Status (A–Z)" },
+  { value: "created_at:desc", get label() { return tr("Newest first"); } },
+  { value: "created_at:asc", get label() { return tr("Oldest first"); } },
+  { value: "start_date:desc", get label() { return tr("Start date (latest)"); } },
+  { value: "start_date:asc", get label() { return tr("Start date (earliest)"); } },
+  { value: "end_date:asc", get label() { return tr("End date (soonest)"); } },
+  { value: "end_date:desc", get label() { return tr("End date (latest)"); } },
+  { value: "status:asc", get label() { return tr("Status (A–Z)"); } },
 ];
 
 const ADMIN_ROLES = new Set(["super_admin", "org_admin", "hr_admin", "hr_manager"]);
@@ -34,12 +35,12 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  active: "Active",
-  extended: "Extended",
-  completed_success: "Completed (Success)",
-  completed_failure: "Completed (Failure)",
-  cancelled: "Cancelled",
+  get draft() { return tr("Draft"); },
+  get active() { return tr("Active"); },
+  get extended() { return tr("Extended"); },
+  get completed_success() { return tr("Completed (Success)"); },
+  get completed_failure() { return tr("Completed (Failure)"); },
+  get cancelled() { return tr("Cancelled"); },
 };
 
 interface PIPWithMeta extends PerformanceImprovementPlan {
@@ -49,6 +50,7 @@ interface PIPWithMeta extends PerformanceImprovementPlan {
 }
 
 export function PIPListPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
@@ -76,20 +78,20 @@ export function PIPListPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete(`/pips/${id}`),
     onSuccess: () => {
-      toast.success("PIP deleted");
+      toast.success(tr("PIP deleted"));
       queryClient.invalidateQueries({ queryKey: ["pips"] });
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to delete PIP"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete PIP"))),
   });
 
   async function handleDelete(pip: PIPWithMeta) {
     const label = pip.employee_name ?? `Employee #${pip.employee_id}`;
     if (
       await confirm({
-        title: "Delete PIP?",
-        message: `Delete the PIP for ${label}? This removes it from the active list but preserves the record for audit.`,
-        confirmLabel: "Delete",
+        title: tr("Delete PIP?"),
+        message: tr("Delete the PIP for {{value0}}? This removes it from the active list but preserves the record for audit.", {value0: label}),
+        confirmLabel: tr("Delete"),
         variant: "danger",
       })
     ) {
@@ -104,20 +106,14 @@ export function PIPListPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Performance Improvement Plans
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage active and historical PIPs.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Performance Improvement Plans")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Manage active and historical PIPs.")}</p>
         </div>
         <Link
           to="/pips/new"
           className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 transition-colors"
         >
-          <Plus className="h-4 w-4" />
-          Create PIP
-        </Link>
+          <Plus className="h-4 w-4" />{tr("Create PIP")}</Link>
       </div>
 
       {/* Filters */}
@@ -126,7 +122,7 @@ export function PIPListPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Search PIPs..."
+            placeholder={tr("Search PIPs...")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -144,12 +140,12 @@ export function PIPListPage() {
           }}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         >
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="extended">Extended</option>
-          <option value="completed_success">Completed (Success)</option>
-          <option value="completed_failure">Completed (Failure)</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="">{tr("All Statuses")}</option>
+          <option value="active">{tr("Active")}</option>
+          <option value="extended">{tr("Extended")}</option>
+          <option value="completed_success">{tr("Completed (Success)")}</option>
+          <option value="completed_failure">{tr("Completed (Failure)")}</option>
+          <option value="cancelled">{tr("Cancelled")}</option>
         </select>
 
         <select
@@ -161,8 +157,7 @@ export function PIPListPage() {
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         >
           {SORT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              Sort: {opt.label}
+            <option key={opt.value} value={opt.value}>{tr("Sort:")}{" "}{opt.label}
             </option>
           ))}
         </select>
@@ -172,20 +167,20 @@ export function PIPListPage() {
       <div className="mt-6 overflow-hidden rounded-lg border border-gray-200 bg-white">
         {isLoading && (
           <div className="p-12 text-center">
-            <p className="text-sm text-gray-500">Loading PIPs...</p>
+            <p className="text-sm text-gray-500">{tr("Loading PIPs...")}</p>
           </div>
         )}
 
         {error && (
           <div className="p-6 text-center bg-red-50">
-            <p className="text-sm text-red-600">Failed to load PIPs.</p>
+            <p className="text-sm text-red-600">{tr("Failed to load PIPs.")}</p>
           </div>
         )}
 
         {!isLoading && pips.length === 0 && (
           <EmptyState
             icon={AlertTriangle}
-            title="No PIPs found."
+            title={tr("No PIPs found.")}
             bordered={false}
             className=""
           />
@@ -196,28 +191,14 @@ export function PIPListPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Employee
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Reason
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Status
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Start Date
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  End Date
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                  Objectives
-                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{tr("Employee")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{tr("Reason")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{tr("Status")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{tr("Start Date")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{tr("End Date")}</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">{tr("Objectives")}</th>
                 {canManage && (
-                  <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">
-                    Actions
-                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">{tr("Actions")}</th>
                 )}
               </tr>
             </thead>
@@ -229,7 +210,7 @@ export function PIPListPage() {
                       to={`/pips/${pip.id}`}
                       className="text-sm font-medium text-brand-600 hover:text-brand-700"
                     >
-                      {pip.employee_name ?? `Employee #${pip.employee_id}`}
+                      {pip.employee_name ?? tr("Employee #{{value0}}", {value0: pip.employee_id})}
                     </Link>
                   </td>
                   <td className="px-4 py-3">
@@ -260,7 +241,7 @@ export function PIPListPage() {
                       <button
                         onClick={() => handleDelete(pip)}
                         disabled={deleteMutation.isPending}
-                        title="Delete PIP"
+                        title={tr("Delete PIP")}
                         className="inline-flex items-center rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                       >
                         <Trash2 className="h-4 w-4" />

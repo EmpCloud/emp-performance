@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -77,9 +78,9 @@ const READINESS_COLORS: Record<string, string> = {
 };
 
 const READINESS_LABELS: Record<string, string> = {
-  ready_now: "Ready Now",
-  "1_2_years": "1-2 Years",
-  "3_5_years": "3-5 Years",
+  get ready_now() { return tr("Ready Now"); },
+  get "1_2_years"() { return tr("1-2 Years"); },
+  get "3_5_years"() { return tr("3-5 Years"); },
 };
 
 const NINE_BOX_COLORS: Record<string, string> = {
@@ -95,6 +96,7 @@ const NINE_BOX_COLORS: Record<string, string> = {
 };
 
 export function SuccessionDetailPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -136,22 +138,22 @@ export function SuccessionDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["succession-plan", id] });
       queryClient.invalidateQueries({ queryKey: ["succession-plans"] });
-      toast.success("Plan updated");
+      toast.success(tr("Plan updated"));
       setEditPlan(false);
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update plan"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update plan"))),
   });
 
   const deletePlanMutation = useMutation({
     mutationFn: () => apiDelete(`/succession-plans/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["succession-plans"] });
-      toast.success("Plan deleted");
+      toast.success(tr("Plan deleted"));
       navigate("/succession");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to delete plan"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete plan"))),
   });
 
   const addCandidateMutation = useMutation({
@@ -162,7 +164,7 @@ export function SuccessionDetailPage() {
       setCandidateForm({ employee_id: "", readiness: "3_5_years", development_notes: "", nine_box_position: "" });
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to add candidate"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to add candidate"))),
   });
 
   const updateCandidateMutation = useMutation({
@@ -173,7 +175,7 @@ export function SuccessionDetailPage() {
       setEditingCandidate(null);
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update candidate"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update candidate"))),
   });
 
   const deleteCandidateMutation = useMutation({
@@ -181,10 +183,10 @@ export function SuccessionDetailPage() {
       apiDelete(`/succession-plans/${id}/candidates/${candidateId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["succession-plan", id] });
-      toast.success("Candidate removed");
+      toast.success(tr("Candidate removed"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to remove candidate"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to remove candidate"))),
   });
 
   const handleAddCandidate = (e: React.FormEvent) => {
@@ -220,10 +222,8 @@ export function SuccessionDetailPage() {
   if (!plan) {
     return (
       <div className="p-8 text-center">
-        <p className="text-gray-500">Succession plan not found.</p>
-        <Link to="/succession" className="mt-4 text-brand-600 hover:underline">
-          Back to plans
-        </Link>
+        <p className="text-gray-500">{tr("Succession plan not found.")}</p>
+        <Link to="/succession" className="mt-4 text-brand-600 hover:underline">{tr("Back to plans")}</Link>
       </div>
     );
   }
@@ -241,9 +241,7 @@ export function SuccessionDetailPage() {
         to="/succession"
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Succession Plans
-      </Link>
+        <ArrowLeft className="h-4 w-4" />{tr("Back to Succession Plans")}</Link>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -256,17 +254,16 @@ export function SuccessionDetailPage() {
               <span className="text-sm text-gray-500">{plan.department}</span>
             )}
             <StatusBadge colorClass={CRITICALITY_COLORS[plan.criticality]}>
-              {plan.criticality}
+              {enumLabel(plan.criticality)}
             </StatusBadge>
             <StatusBadge colorClass={STATUS_COLORS[plan.status]}>
-              {plan.status}
+              {enumLabel(plan.status)}
             </StatusBadge>
           </div>
           {plan.current_holder_id && (
-            <p className="mt-1 text-sm text-gray-500">
-              Current holder:{" "}
+            <p className="mt-1 text-sm text-gray-500">{tr("Current holder:")}{" "}
               {userById.get(plan.current_holder_id)?.full_name ||
-                `Employee #${plan.current_holder_id}`}
+                tr("Employee #{{value0}}", {value0: plan.current_holder_id})}
             </p>
           )}
         </div>
@@ -276,16 +273,14 @@ export function SuccessionDetailPage() {
             onClick={startEditPlan}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Pencil className="h-4 w-4" />
-            Edit Plan
-          </button>
+            <Pencil className="h-4 w-4" />{tr("Edit Plan")}</button>
           <button
             onClick={async () => {
               if (
                 await confirm({
-                  title: "Delete succession plan?",
-                  message: "Delete this succession plan and all its candidates?",
-                  confirmLabel: "Delete",
+                  title: tr("Delete succession plan?"),
+                  message: tr("Delete this succession plan and all its candidates?"),
+                  confirmLabel: tr("Delete"),
                   variant: "danger",
                 })
               ) {
@@ -295,26 +290,22 @@ export function SuccessionDetailPage() {
             disabled={deletePlanMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </button>
+            <Trash2 className="h-4 w-4" />{tr("Delete")}</button>
           <button
             onClick={() => setShowAddCandidate(true)}
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700"
           >
-            <Plus className="h-4 w-4" />
-            Add Candidate
-          </button>
+            <Plus className="h-4 w-4" />{tr("Add Candidate")}</button>
         </div>
       </div>
 
       {/* Edit Plan form (S1) */}
       {editPlan && (
         <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/30 p-5 space-y-3">
-          <h3 className="font-medium text-gray-900">Edit Succession Plan</h3>
+          <h3 className="font-medium text-gray-900">{tr("Edit Succession Plan")}</h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Position Title</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Position Title")}</label>
               <input
                 value={planForm.position_title}
                 onChange={(e) => setPlanForm((p) => ({ ...p, position_title: e.target.value }))}
@@ -322,7 +313,7 @@ export function SuccessionDetailPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Department</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Department")}</label>
               <input
                 value={planForm.department}
                 onChange={(e) => setPlanForm((p) => ({ ...p, department: e.target.value }))}
@@ -330,38 +321,38 @@ export function SuccessionDetailPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Criticality</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Criticality")}</label>
               <select
                 value={planForm.criticality}
                 onChange={(e) => setPlanForm((p) => ({ ...p, criticality: e.target.value }))}
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="critical">Critical</option>
+                <option value="low">{tr("Low")}</option>
+                <option value="medium">{tr("Medium")}</option>
+                <option value="high">{tr("High")}</option>
+                <option value="critical">{tr("Critical")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Status</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Status")}</label>
               <select
                 value={planForm.status}
                 onChange={(e) => setPlanForm((p) => ({ ...p, status: e.target.value }))}
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="identified">Identified</option>
-                <option value="developing">Developing</option>
-                <option value="ready">Ready</option>
+                <option value="identified">{tr("Identified")}</option>
+                <option value="developing">{tr("Developing")}</option>
+                <option value="ready">{tr("Ready")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Current Holder</label>
+              <label className="block text-sm font-medium text-gray-700">{tr("Current Holder")}</label>
               <select
                 value={planForm.current_holder_id}
                 onChange={(e) => setPlanForm((p) => ({ ...p, current_holder_id: e.target.value }))}
                 className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="">— None —</option>
+                <option value="">{tr("— None —")}</option>
                 {orgUsers.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.full_name} ({u.email})
@@ -385,15 +376,11 @@ export function SuccessionDetailPage() {
               }
               disabled={!planForm.position_title || updatePlanMutation.isPending}
               className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              Save
-            </button>
+            >{tr("Save")}</button>
             <button
               onClick={() => setEditPlan(false)}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
+            >{tr("Cancel")}</button>
           </div>
         </div>
       )}
@@ -403,7 +390,7 @@ export function SuccessionDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Add Succession Candidate</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{tr("Add Succession Candidate")}</h2>
               <button
                 onClick={() => setShowAddCandidate(false)}
                 className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
@@ -414,16 +401,14 @@ export function SuccessionDetailPage() {
 
             <form onSubmit={handleAddCandidate} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Employee *
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Employee *")}</label>
                 <select
                   value={candidateForm.employee_id}
                   onChange={(e) => setCandidateForm({ ...candidateForm, employee_id: e.target.value })}
                   required
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">— Select an employee —</option>
+                  <option value="">{tr("— Select an employee —")}</option>
                   {orgUsers.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.full_name} ({u.email})
@@ -433,52 +418,46 @@ export function SuccessionDetailPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Readiness
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Readiness")}</label>
                 <select
                   value={candidateForm.readiness}
                   onChange={(e) => setCandidateForm({ ...candidateForm, readiness: e.target.value })}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="ready_now">Ready Now</option>
-                  <option value="1_2_years">1-2 Years</option>
-                  <option value="3_5_years">3-5 Years</option>
+                  <option value="ready_now">{tr("Ready Now")}</option>
+                  <option value="1_2_years">{tr("1-2 Years")}</option>
+                  <option value="3_5_years">{tr("3-5 Years")}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  9-Box Position
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("9-Box Position")}</label>
                 <select
                   value={candidateForm.nine_box_position}
                   onChange={(e) => setCandidateForm({ ...candidateForm, nine_box_position: e.target.value })}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="">Not assessed</option>
-                  <option value="Star">Star</option>
-                  <option value="High Performer">High Performer</option>
-                  <option value="Solid Performer">Solid Performer</option>
-                  <option value="High Potential">High Potential</option>
-                  <option value="Core Player">Core Player</option>
-                  <option value="Average">Average</option>
-                  <option value="Inconsistent">Inconsistent</option>
-                  <option value="Improvement Needed">Improvement Needed</option>
-                  <option value="Action Required">Action Required</option>
+                  <option value="">{tr("Not assessed")}</option>
+                  <option value="Star">{tr("Star")}</option>
+                  <option value="High Performer">{tr("High Performer")}</option>
+                  <option value="Solid Performer">{tr("Solid Performer")}</option>
+                  <option value="High Potential">{tr("High Potential")}</option>
+                  <option value="Core Player">{tr("Core Player")}</option>
+                  <option value="Average">{tr("Average")}</option>
+                  <option value="Inconsistent">{tr("Inconsistent")}</option>
+                  <option value="Improvement Needed">{tr("Improvement Needed")}</option>
+                  <option value="Action Required">{tr("Action Required")}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Development Notes
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Development Notes")}</label>
                 <textarea
                   value={candidateForm.development_notes}
                   onChange={(e) => setCandidateForm({ ...candidateForm, development_notes: e.target.value })}
                   rows={3}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                  placeholder="Development plan, key skills to build..."
+                  placeholder={tr("Development plan, key skills to build...")}
                 />
               </div>
 
@@ -487,17 +466,13 @@ export function SuccessionDetailPage() {
                   type="button"
                   onClick={() => setShowAddCandidate(false)}
                   className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
+                >{tr("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={addCandidateMutation.isPending}
                   className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                 >
-                  {addCandidateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Add Candidate
-                </button>
+                  {addCandidateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{tr("Add Candidate")}</button>
               </div>
             </form>
           </div>
@@ -507,14 +482,11 @@ export function SuccessionDetailPage() {
       {/* Candidates */}
       <div className="mt-8">
         <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2 mb-4">
-          <Users className="h-5 w-5 text-gray-500" />
-          Candidates ({plan.candidates.length})
+          <Users className="h-5 w-5 text-gray-500" />{tr("Candidates (")}{plan.candidates.length})
         </h2>
 
         {sortedCandidates.length === 0 ? (
-          <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-400">
-            No candidates added yet. Click "Add Candidate" to start.
-          </div>
+          <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-400">{tr("No candidates added yet. Click \"Add Candidate\" to start.")}</div>
         ) : (
           <div className="space-y-3">
             {sortedCandidates.map((candidate) => {
@@ -577,9 +549,9 @@ export function SuccessionDetailPage() {
                         onClick={async () => {
                           if (
                             await confirm({
-                              title: "Remove candidate?",
-                              message: `Remove ${candName} from this plan?`,
-                              confirmLabel: "Remove",
+                              title: tr("Remove candidate?"),
+                              message: tr("Remove {{value0}} from this plan?", {value0: candName}),
+                              confirmLabel: tr("Remove"),
                               variant: "danger",
                             })
                           ) {
@@ -616,34 +588,35 @@ function CandidateEditForm({
   onSave: (body: any) => void;
   isPending: boolean;
 }) {
+  useModuleLocale();
   const [readiness, setReadiness] = useState(candidate.readiness);
   const [nineBox, setNineBox] = useState(candidate.nine_box_position ?? "");
   const [notes, setNotes] = useState(candidate.development_notes ?? "");
 
   return (
     <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-5 space-y-3">
-      <h4 className="text-sm font-medium text-gray-900">Edit {name}</h4>
+      <h4 className="text-sm font-medium text-gray-900">{tr("Edit")}{" "}{name}</h4>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">Readiness</label>
+          <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Readiness")}</label>
           <select
             value={readiness}
             onChange={(e) => setReadiness(e.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
-            <option value="ready_now">Ready Now</option>
-            <option value="1_2_years">1-2 Years</option>
-            <option value="3_5_years">3-5 Years</option>
+            <option value="ready_now">{tr("Ready Now")}</option>
+            <option value="1_2_years">{tr("1-2 Years")}</option>
+            <option value="3_5_years">{tr("3-5 Years")}</option>
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">9-Box Position</label>
+          <label className="block text-xs font-medium text-gray-700 mb-1">{tr("9-Box Position")}</label>
           <select
             value={nineBox}
             onChange={(e) => setNineBox(e.target.value)}
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
-            <option value="">Not assessed</option>
+            <option value="">{tr("Not assessed")}</option>
             {NINE_BOX_OPTIONS.map((o) => (
               <option key={o} value={o}>
                 {o}
@@ -653,7 +626,7 @@ function CandidateEditForm({
         </div>
       </div>
       <div>
-        <label className="block text-xs font-medium text-gray-700 mb-1">Development Notes</label>
+        <label className="block text-xs font-medium text-gray-700 mb-1">{tr("Development Notes")}</label>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -672,15 +645,11 @@ function CandidateEditForm({
           }
           disabled={isPending}
           className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-        >
-          Save
-        </button>
+        >{tr("Save")}</button>
         <button
           onClick={onCancel}
           className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          Cancel
-        </button>
+        >{tr("Cancel")}</button>
       </div>
     </div>
   );
