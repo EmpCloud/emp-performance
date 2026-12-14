@@ -1,13 +1,15 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useTheme } from "@/lib/theme";
 import { Sun, Moon, Monitor } from "lucide-react";
 
 export function ThemeToggle() {
+  useModuleLocale();
   const { theme, setTheme } = useTheme();
 
   const options = [
-    { value: "light" as const, icon: Sun, label: "Light" },
-    { value: "dark" as const, icon: Moon, label: "Dark" },
-    { value: "system" as const, icon: Monitor, label: "System" },
+    { value: "light" as const, icon: Sun, label: tr("Light") },
+    { value: "dark" as const, icon: Moon, label: tr("Dark") },
+    { value: "system" as const, icon: Monitor, label: tr("System") },
   ];
 
   return (
@@ -20,7 +22,7 @@ export function ThemeToggle() {
             key={opt.value}
             onClick={() => setTheme(opt.value)}
             title={opt.label}
-            aria-label={`${opt.label} theme`}
+            aria-label={tr("{{value0}} theme", {value0: opt.label})}
             className={`rounded-md p-1.5 transition-colors ${
               active
                 ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white"

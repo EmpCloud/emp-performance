@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ interface PaginatedNotifications {
 }
 
 export function NotificationsPage() {
+  useModuleLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -57,20 +59,20 @@ export function NotificationsPage() {
   const markRead = useMutation({
     mutationFn: (id: string) => apiPatch(`/notifications/${id}/read`),
     onSuccess: invalidate,
-    onError: () => toast.error("Could not mark this notification as read. Please try again."),
+    onError: () => toast.error(tr("Could not mark this notification as read. Please try again.")),
   });
   const markAll = useMutation({
     mutationFn: () => apiPost("/notifications/read-all"),
     onSuccess: () => {
-      toast.success("All notifications marked as read");
+      toast.success(tr("All notifications marked as read"));
       invalidate();
     },
-    onError: () => toast.error("Could not mark all notifications as read. Please try again."),
+    onError: () => toast.error(tr("Could not mark all notifications as read. Please try again.")),
   });
   const remove = useMutation({
     mutationFn: (id: string) => apiDelete(`/notifications/${id}`),
     onSuccess: invalidate,
-    onError: () => toast.error("Could not delete this notification. Please try again."),
+    onError: () => toast.error(tr("Could not delete this notification. Please try again.")),
   });
 
   function handleOpen(n: NotificationItem) {
@@ -84,8 +86,8 @@ export function NotificationsPage() {
         <div className="flex items-center gap-3">
           <Bell className="h-6 w-6 text-gray-400" />
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-            <p className="mt-1 text-sm text-gray-500">Your performance activity and reminders.</p>
+            <h1 className="text-2xl font-bold text-gray-900">{tr("Notifications")}</h1>
+            <p className="mt-1 text-sm text-gray-500">{tr("Your performance activity and reminders.")}</p>
           </div>
         </div>
         <button
@@ -93,14 +95,12 @@ export function NotificationsPage() {
           disabled={markAll.isPending}
           className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
-          <Check className="h-4 w-4" />
-          Mark all read
-        </button>
+          <Check className="h-4 w-4" />{tr("Mark all read")}</button>
       </div>
 
       <div className="mt-6 flex items-center gap-2">
-        <FilterButton label="All" active={!unreadOnly} onClick={() => { setUnreadOnly(false); setPage(1); }} />
-        <FilterButton label="Unread" active={unreadOnly} onClick={() => { setUnreadOnly(true); setPage(1); }} />
+        <FilterButton label={tr("All")} active={!unreadOnly} onClick={() => { setUnreadOnly(false); setPage(1); }} />
+        <FilterButton label={tr("Unread")} active={unreadOnly} onClick={() => { setUnreadOnly(true); setPage(1); }} />
       </div>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -109,9 +109,9 @@ export function NotificationsPage() {
             <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
           </div>
         ) : isError ? (
-          <p className="px-6 py-12 text-center text-sm text-red-500">Failed to load notifications.</p>
+          <p className="px-6 py-12 text-center text-sm text-red-500">{tr("Failed to load notifications.")}</p>
         ) : items.length === 0 ? (
-          <p className="px-6 py-12 text-center text-sm text-gray-400">No notifications.</p>
+          <p className="px-6 py-12 text-center text-sm text-gray-400">{tr("No notifications.")}</p>
         ) : (
           items.map((n) => (
             <div
@@ -133,7 +133,7 @@ export function NotificationsPage() {
                   <button
                     onClick={() => markRead.mutate(n.id)}
                     className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-brand-600"
-                    title="Mark as read"
+                    title={tr("Mark as read")}
                   >
                     <Check className="h-4 w-4" />
                   </button>
@@ -141,7 +141,7 @@ export function NotificationsPage() {
                 <button
                   onClick={() => remove.mutate(n.id)}
                   className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600"
-                  title="Delete"
+                  title={tr("Delete")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -165,6 +165,7 @@ export function NotificationsPage() {
 }
 
 function FilterButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  useModuleLocale();
   return (
     <button
       onClick={onClick}

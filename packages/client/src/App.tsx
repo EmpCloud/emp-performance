@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -6,6 +7,7 @@ import { apiPost } from "@/api/client";
 import { AppRoutes } from "@/routes";
 
 function PageLoader() {
+  useModuleLocale();
   return (
     <div className="flex h-64 items-center justify-center">
       <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
@@ -14,10 +16,12 @@ function PageLoader() {
 }
 
 function AuthRedirect() {
+  useModuleLocale();
   return isLoggedIn() ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />;
 }
 
 function SSOGate({ children }: { children: React.ReactNode }) {
+  useModuleLocale();
   const login = useAuthStore((s) => s.login);
   const [ssoToken] = useState(() => extractSSOToken());
   const [ready, setReady] = useState(!ssoToken);
@@ -47,7 +51,7 @@ function SSOGate({ children }: { children: React.ReactNode }) {
         setReady(true);
       } catch (err: any) {
         if (cancelled) return;
-        setError("SSO login failed. Please try logging in manually.");
+        setError(tr("SSO login failed. Please try logging in manually."));
         setReady(true);
       }
     })();
@@ -61,7 +65,7 @@ function SSOGate({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
-          <a href="/login" className="text-brand-600 underline">Go to login</a>
+          <a href="/login" className="text-brand-600 underline">{tr("Go to login")}</a>
         </div>
       </div>
     );
@@ -70,6 +74,7 @@ function SSOGate({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useModuleLocale();
   return (
     <SSOGate>
     <Suspense fallback={<PageLoader />}>

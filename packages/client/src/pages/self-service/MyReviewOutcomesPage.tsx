@@ -35,7 +35,8 @@ function useCurrentTime(): number {
 }
 
 export function MyReviewOutcomesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rating=(value:number)=>new Intl.NumberFormat(i18n.resolvedLanguage,{maximumFractionDigits:2}).format(value);
   const userId = useAuthStore((state) => state.user?.empcloudUserId);
   const [searchParams, setSearchParams] = useSearchParams();
   const page = pageFromSearchParams(searchParams);
@@ -150,16 +151,16 @@ export function MyReviewOutcomesPage() {
                         <span
                           className="inline-block rounded-lg bg-brand-50 px-2.5 py-1 text-lg font-bold text-brand-700"
                           aria-label={t("reviewOutcome.effectiveRatingAria", {
-                            rating: effectiveRating.toFixed(2),
+                            rating: rating(effectiveRating),
                           })}
                         >
-                          {effectiveRating.toFixed(2).replace(/\.00$/, "")}
+                          {rating(effectiveRating)}
                           <span className="text-xs font-medium text-gray-500">/5</span>
                         </span>
                         {ratingWasCorrected && (
                           <p className="mt-1 text-xs text-gray-500">
                             {t("reviewOutcome.originalRatingShort", {
-                              rating: originalRating.toFixed(2).replace(/\.00$/, ""),
+                              rating: rating(originalRating),
                             })}
                           </p>
                         )}

@@ -1,459 +1,122 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { tr, useModuleLocale } from "@/lib/module-translations";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
 import { Settings, Save, Bell, Star, Award, Send, Loader2, ScrollText } from "lucide-react";
-import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { apiGet, apiPut, apiPost } from "@/api/client";
+import { useAuthStore } from "@/lib/auth-store";
+import type { PaginatedResponse } from "@emp-performance/shared";
+import "./settings.css";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface NotificationSettings {
+interface ModuleSettings {
+  rating_scale: number;
+  default_framework: string;
   review_reminders_enabled: boolean;
   pip_reminders_enabled: boolean;
   meeting_reminders_enabled: boolean;
   goal_reminders_enabled: boolean;
   reminder_days_before_deadline: number;
 }
-
-const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
-  review_reminders_enabled: true,
-  pip_reminders_enabled: true,
-  meeting_reminders_enabled: true,
-  goal_reminders_enabled: true,
-  reminder_days_before_deadline: 3,
-};
-
-// ---------------------------------------------------------------------------
-// Tabs
-// ---------------------------------------------------------------------------
-
-type SettingsTab = "general" | "notifications";
+type Tab = "general" | "notifications";
+const defaults: ModuleSettings = {rating_scale:5,default_framework:"",review_reminders_enabled:true,pip_reminders_enabled:true,meeting_reminders_enabled:true,goal_reminders_enabled:true,reminder_days_before_deadline:3};
 
 export function SettingsPage() {
-  const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
-
-  return (
-    <div>
-      <div className="flex items-center gap-3">
-        <Settings className="h-6 w-6 text-gray-400" />
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t("settings.title")}</h1>
-          <p className="mt-1 text-sm text-gray-500">{t("settings.subtitle")}</p>
-        </div>
-      </div>
-
-      {/* Tab navigation */}
-      <div className="mt-6 border-b border-gray-200">
-        <nav className="-mb-px flex gap-6">
-          <TabButton
-            label={t("settings.generalTab")}
-            active={activeTab === "general"}
-            onClick={() => setActiveTab("general")}
-          />
-          <TabButton
-            label={t("settings.notificationsTab")}
-            icon={<Bell className="h-4 w-4" />}
-            active={activeTab === "notifications"}
-            onClick={() => setActiveTab("notifications")}
-          />
-        </nav>
-      </div>
-
-      <div className="mt-6 max-w-2xl">
-        {activeTab === "general" && <GeneralSettings />}
-        {activeTab === "notifications" && <NotificationSettingsPanel />}
-      </div>
+  useModuleLocale();
+  const {t}=useTranslation();
+  const user=useAuthStore(state=>state.user);
+  const [params,setParams]=useSearchParams();
+  const tab: Tab=params.get("tab")==="notifications"?"notifications":"general";
+  const query=useQuery({
+    queryKey:["performance-settings",user?.empcloudOrgId,user?.empcloudUserId],
+    queryFn:async()=>{const result=await apiGet<ModuleSettings>("/notifications/settings");if(!result.success||!result.data)throw new Error("Settings unavailable");return result.data;},
+    retry:1,staleTime:Infinity,
+  });
+  function selectTab(value:Tab){const next=new URLSearchParams(params);value==="general"?next.delete("tab"):next.set("tab",value);setParams(next);}
+  return <div className="settings-workspace">
+    <header className="st-heading"><span className="st-icon" aria-hidden="true"><Settings size={25}/></span><div><h1>{t("settings.title")}</h1><p>{t("settings.subtitle")}</p></div></header>
+    <div className="st-panel">
+      <nav className="st-tabs" aria-label={tr("Settings sections")}>{(["general","notifications"] as const).map(value=><button type="button" key={value} aria-current={tab===value?"page":undefined} onClick={()=>selectTab(value)}>{value==="notifications"?<Bell size={16} aria-hidden="true"/>:<Settings size={16} aria-hidden="true"/>}{t(`settings.${value}Tab`)}</button>)}</nav>
+      {query.isLoading?<div className="st-state" role="status"><Loader2 className="animate-spin" aria-hidden="true"/>{tr("Loading settings…")}</div>:query.isError?<div className="st-state" role="alert"><h2>{tr("Could not load settings")}</h2><p>{tr("Try again to load your saved configuration before making changes.")}</p><button className="st-secondary" onClick={()=>void query.refetch()}>{tr("Try again")}</button></div>:query.data&&<SettingsForm key={`${user?.empcloudOrgId}:${user?.empcloudUserId}`} initial={query.data} tab={tab}/>}
     </div>
-  );
+  </div>;
 }
 
-// ---------------------------------------------------------------------------
-// Tab Button
-// ---------------------------------------------------------------------------
-
-function TabButton({
-  label,
-  icon,
-  active,
-  onClick,
-}: {
-  label: string;
-  icon?: React.ReactNode;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
-        active
-          ? "border-brand-600 text-brand-600"
-          : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// General Settings Tab (original content)
-// ---------------------------------------------------------------------------
-
-function GeneralSettings() {
-  const { t } = useTranslation();
-  const [ratingScale, setRatingScale] = useState("5");
-  const [defaultFramework, setDefaultFramework] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  // Load general settings from the notification settings endpoint (shared table)
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await apiGet<any>("/notifications/settings");
-        if (!cancelled && res.data) {
-          setRatingScale(String(res.data.rating_scale ?? 5));
-          setDefaultFramework(res.data.default_framework ?? "");
-        }
-      } catch {
-        // Use defaults if API fails
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await apiPut("/notifications/settings", {
-        rating_scale: Number(ratingScale),
-        default_framework: defaultFramework,
-      });
-      toast.success(t("settings.saveSuccess"));
-    } catch {
-      toast.error(t("settings.saveError"));
-    } finally {
-      setSaving(false);
-    }
+function SettingsForm({initial,tab}:{initial:ModuleSettings;tab:Tab}) {
+  useModuleLocale();
+  const {t}=useTranslation();
+  const queryClient=useQueryClient();
+  const user=useAuthStore(state=>state.user);
+  const [settings,setSettings]=useState<ModuleSettings>({...defaults,...initial});
+  const [days,setDays]=useState(String(initial.reminder_days_before_deadline??3));
+  const [saved,setSaved]=useState<ModuleSettings>({...defaults,...initial});
+  const [saving,setSaving]=useState(false);
+  const [result,setResult]=useState<{tab:Tab;error:boolean;message:string}|null>(null);
+  const [sending,setSending]=useState(false);
+  const [testResult,setTestResult]=useState<{error:boolean;message:string}|null>(null);
+  const generalDirty=settings.rating_scale!==saved.rating_scale||settings.default_framework!==saved.default_framework;
+  const notificationDirty=days!==String(saved.reminder_days_before_deadline)||(["review_reminders_enabled","pip_reminders_enabled","meeting_reminders_enabled","goal_reminders_enabled"] as const).some(key=>settings[key]!==saved[key]);
+  const dirty=generalDirty||notificationDirty;
+  useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
+  function discard(){
+    setResult(null);
+    if(tab==="general")setSettings(current=>({...current,rating_scale:saved.rating_scale,default_framework:saved.default_framework}));
+    else {setSettings(current=>({...current,review_reminders_enabled:saved.review_reminders_enabled,pip_reminders_enabled:saved.pip_reminders_enabled,meeting_reminders_enabled:saved.meeting_reminders_enabled,goal_reminders_enabled:saved.goal_reminders_enabled}));setDays(String(saved.reminder_days_before_deadline));}
   }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
-      </div>
-    );
+  async function save(event:React.FormEvent){
+    event.preventDefault();setSaving(true);setResult(null);
+    const payload=tab==="general"?{rating_scale:settings.rating_scale,default_framework:settings.default_framework.trim()}:{review_reminders_enabled:settings.review_reminders_enabled,pip_reminders_enabled:settings.pip_reminders_enabled,meeting_reminders_enabled:settings.meeting_reminders_enabled,goal_reminders_enabled:settings.goal_reminders_enabled,reminder_days_before_deadline:Number(days)};
+    try{const response=await apiPut("/notifications/settings",payload);if(!response.success)throw new Error("Save failed");setSaved(current=>({...current,...payload}));queryClient.setQueryData<ModuleSettings>(["performance-settings",user?.empcloudOrgId,user?.empcloudUserId],current=>current?{...current,...payload}:current);if(tab==="general")setSettings(current=>({...current,default_framework:settings.default_framework.trim()}));setResult({tab,error:false,message:t(tab==="general"?"settings.saveSuccess":"settings.notificationSaveSuccess")});}
+    catch{setResult({tab,error:true,message:tr("{{value0}}. Your changes are kept; please try again.", {value0: t(tab==="general"?"settings.saveError":"settings.notificationSaveError")})});}
+    finally{setSaving(false);}
   }
-
-  return (
-    <form onSubmit={handleSave} className="space-y-6">
-      {/* Rating Scale */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <Star className="h-5 w-5 text-amber-500" />
-          <h2 className="text-lg font-semibold text-gray-900">{t("settings.ratingScale")}</h2>
+  async function sendTest(){setSending(true);setTestResult(null);try{const response=await apiPost("/notifications/send-test-email");if(!response.success)throw new Error("Test failed");setTestResult({error:false,message:t("settings.testEmailSuccess")});}catch{setTestResult({error:true,message:t("settings.testEmailError",{detail:t("settings.checkSmtp")})});}finally{setSending(false);}}
+  return <>
+    <form onSubmit={save}>
+      <fieldset disabled={saving} className="st-fields">
+        <div hidden={tab!=="general"}>
+          <section className="st-section"><div className="st-section-copy"><Star size={19} aria-hidden="true"/><h2>{t("settings.ratingScale")}</h2><p id="rating-help">{t("settings.ratingHelp")}</p></div><div className="st-control"><label htmlFor="rating-scale">{t("settings.maximumRating")}</label><select id="rating-scale" name="rating_scale" value={settings.rating_scale} aria-describedby="rating-help" onChange={event=>setSettings({...settings,rating_scale:Number(event.target.value)})}>{[3,4,5,10].map(max=><option key={max} value={max}>{t("settings.scale",{max})}</option>)}</select></div></section>
+          <section className="st-section"><div className="st-section-copy"><Award size={19} aria-hidden="true"/><h2>{t("settings.defaultFramework")}</h2><p id="framework-help">{t("settings.frameworkHelp")}</p></div><div className="st-control"><label htmlFor="default-framework">{t("settings.defaultCompetencyFramework")}</label><FrameworkSelect value={settings.default_framework} enabled={tab==="general"} onChange={value=>setSettings({...settings,default_framework:value})}/><p id="framework-optional">{tr("Optional. Choose a framework, or select no default.")}</p><Link className="st-text-link" to="/competencies">{tr("View competency frameworks")}</Link></div></section>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            {t("settings.maximumRating")}
-          </label>
-          <select
-            value={ratingScale}
-            onChange={(e) => setRatingScale(e.target.value)}
-            className="mt-1 block w-48 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          >
-            <option value="3">{t("settings.scale", { max: 3 })}</option>
-            <option value="4">{t("settings.scale", { max: 4 })}</option>
-            <option value="5">{t("settings.scale", { max: 5 })}</option>
-            <option value="10">{t("settings.scale", { max: 10 })}</option>
-          </select>
-          <p className="mt-1 text-xs text-gray-500">
-            {t("settings.ratingHelp")}
-          </p>
+        <div hidden={tab!=="notifications"}>
+          <section className="st-section"><div className="st-section-copy"><Bell size={19} aria-hidden="true"/><h2>{t("settings.emailReminders")}</h2><p>{tr("Choose which automated email reminders employees and managers receive.")}</p></div><div className="st-toggles">{([
+            ["review_reminders_enabled","reviewReminders","reviewRemindersHelp"],
+            ["pip_reminders_enabled","pipReminders","pipRemindersHelp"],
+            ["meeting_reminders_enabled","meetingReminders","meetingRemindersHelp"],
+            ["goal_reminders_enabled","goalReminders","goalRemindersHelp"],
+          ] as const).map(([key,label,help])=><label className="st-toggle-row" key={key}><span><span className="st-toggle-title">{t(`settings.${label}`)}</span><span className="st-toggle-help" id={`${key}-help`}>{t(`settings.${help}`)}</span></span><input type="checkbox" role="switch" aria-label={t(`settings.${label}`)} name={key} checked={settings[key]} aria-describedby={`${key}-help`} onChange={event=>setSettings({...settings,[key]:event.target.checked})}/></label>)}</div></section>
+          <section className="st-section"><div className="st-section-copy"><h2>{t("settings.reminderTiming")}</h2><p id="days-help">{t("settings.reminderTimingHelp")}</p></div><div className="st-control"><label htmlFor="reminder-days">{t("settings.daysBeforeDeadline")}</label><div className="st-number"><input id="reminder-days" name="reminder_days_before_deadline" type="number" min={1} max={14} step={1} required={tab==="notifications"} disabled={tab!=="notifications"} value={days} aria-describedby="days-help" onChange={event=>setDays(event.target.value)}/><span>{tr("days")}</span></div></div></section>
         </div>
-      </div>
-
-      {/* Default Framework */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <Award className="h-5 w-5 text-brand-500" />
-          <h2 className="text-lg font-semibold text-gray-900">{t("settings.defaultFramework")}</h2>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            {t("settings.defaultCompetencyFramework")}
-          </label>
-          <input
-            value={defaultFramework}
-            onChange={(e) => setDefaultFramework(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            placeholder={t("settings.frameworkPlaceholder")}
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            {t("settings.frameworkHelp")}
-          </p>
-        </div>
-      </div>
-
-      {/* Save */}
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {t("settings.saveSettings")}
-        </button>
-      </div>
+      </fieldset>
+      <footer className="st-save-bar"><div>{result?.tab===tab&&(result.error||!(tab==="general"?generalDirty:notificationDirty))?<p className={result.error?"st-error":"st-success"} role={result.error?"alert":"status"}>{result.message}</p>:<span className="st-save-hint">{(tab==="general"?generalDirty:notificationDirty)?tr("Unsaved changes"):tr("No unsaved changes")}</span>}</div><div className="st-save-actions">{(tab==="general"?generalDirty:notificationDirty)&&<button className="st-secondary" type="button" disabled={saving} onClick={discard}>{tr("Discard changes")}</button>}<button className="st-primary" type="submit" disabled={saving}>{saving?<Loader2 className="animate-spin" size={16} aria-hidden="true"/>:<Save size={16} aria-hidden="true"/>}{saving?tr("Saving…"):t(tab==="general"?"settings.saveSettings":"settings.saveNotificationSettings")}</button></div></footer>
     </form>
-  );
+    {tab==="notifications"&&<div className="st-tools"><section><span className="st-tool-icon" aria-hidden="true"><ScrollText size={19}/></span><h2>{t("settings.deliveryLog")}</h2><p>{t("settings.deliveryLogHelp")}</p><Link className="st-secondary" to="/settings/notification-log">{t("settings.viewNotificationLog")}</Link></section><section><span className="st-tool-icon" aria-hidden="true"><Send size={19}/></span><h2>{t("settings.testEmailConfiguration")}</h2><p>{t("settings.testEmailHelp")}</p><button className="st-secondary" type="button" disabled={sending} onClick={()=>void sendTest()}>{sending&&<Loader2 className="animate-spin" size={16} aria-hidden="true"/>}{sending?tr("Sending…"):t("settings.sendTestEmail")}</button>{testResult&&<p role={testResult.error?"alert":"status"} className={testResult.error?"st-error":"st-success"}>{testResult.message}</p>}</section></div>}
+  </>;
 }
 
-// ---------------------------------------------------------------------------
-// Notification Settings Tab
-// ---------------------------------------------------------------------------
 
-function NotificationSettingsPanel() {
-  const { t } = useTranslation();
-  const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [sendingTest, setSendingTest] = useState(false);
-
-  // Load settings from API
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await apiGet<NotificationSettings>("/notifications/settings");
-        if (!cancelled && res.data) {
-          setSettings(res.data);
-        }
-      } catch {
-        // Use defaults if API fails
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      // Send only the fields this tab owns. `settings` is seeded from the GET
-      // response, which also carries server-owned columns (id, organization_id,
-      // timestamps) that the endpoint's strict schema rejects — posting it back
-      // verbatim always failed validation.
-      await apiPut("/notifications/settings", {
-        review_reminders_enabled: settings.review_reminders_enabled,
-        pip_reminders_enabled: settings.pip_reminders_enabled,
-        meeting_reminders_enabled: settings.meeting_reminders_enabled,
-        goal_reminders_enabled: settings.goal_reminders_enabled,
-        reminder_days_before_deadline: settings.reminder_days_before_deadline,
-      });
-      toast.success(t("settings.notificationSaveSuccess"));
-    } catch {
-      toast.error(t("settings.notificationSaveError"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSendTest() {
-    setSendingTest(true);
-    try {
-      await apiPost("/notifications/send-test-email");
-      toast.success(t("settings.testEmailSuccess"));
-    } catch (err: any) {
-      const detail =
-        err?.response?.data?.error?.message ||
-        err?.message ||
-        t("settings.checkSmtp");
-      toast.error(`Failed to send test email — ${detail}`);
-    } finally {
-      setSendingTest(false);
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-brand-600" />
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={handleSave} className="space-y-6">
-      {/* Email Reminder Toggles */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <Bell className="h-5 w-5 text-purple-500" />
-          <h2 className="text-lg font-semibold text-gray-900">{t("settings.emailReminders")}</h2>
-        </div>
-        <p className="text-sm text-gray-500 mb-4">
-          Configure which automated email reminders are sent to employees and managers.
-          Reminders run daily at 9:00 AM.
-        </p>
-        <div className="space-y-4">
-          <ToggleRow
-            label={t("settings.reviewReminders")}
-            description={t("settings.reviewRemindersHelp")}
-            checked={settings.review_reminders_enabled}
-            onChange={(val) => setSettings({ ...settings, review_reminders_enabled: val })}
-          />
-          <ToggleRow
-            label={t("settings.pipReminders")}
-            description={t("settings.pipRemindersHelp")}
-            checked={settings.pip_reminders_enabled}
-            onChange={(val) => setSettings({ ...settings, pip_reminders_enabled: val })}
-          />
-          <ToggleRow
-            label={t("settings.meetingReminders")}
-            description={t("settings.meetingRemindersHelp")}
-            checked={settings.meeting_reminders_enabled}
-            onChange={(val) => setSettings({ ...settings, meeting_reminders_enabled: val })}
-          />
-          <ToggleRow
-            label={t("settings.goalReminders")}
-            description={t("settings.goalRemindersHelp")}
-            checked={settings.goal_reminders_enabled}
-            onChange={(val) => setSettings({ ...settings, goal_reminders_enabled: val })}
-          />
-        </div>
-      </div>
-
-      {/* Reminder Timing */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">{t("settings.reminderTiming")}</h2>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            {t("settings.daysBeforeDeadline")}
-          </label>
-          <input
-            type="number"
-            min={1}
-            max={14}
-            value={settings.reminder_days_before_deadline}
-            onChange={(e) =>
-              setSettings({
-                ...settings,
-                reminder_days_before_deadline: Math.max(1, Math.min(14, parseInt(e.target.value) || 3)),
-              })
-            }
-            className="mt-1 block w-24 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            {t("settings.reminderTimingHelp")}
-          </p>
-        </div>
-      </div>
-
-      {/* Delivery Log */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-2">
-          <ScrollText className="h-5 w-5 text-gray-400" />
-          <h2 className="text-lg font-semibold text-gray-900">{t("settings.deliveryLog")}</h2>
-        </div>
-        <p className="text-sm text-gray-500 mb-4">
-          {t("settings.deliveryLogHelp")}
-        </p>
-        <Link
-          to="/settings/notification-log"
-          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          <ScrollText className="h-4 w-4" />
-          {t("settings.viewNotificationLog")}
-        </Link>
-      </div>
-
-      {/* Test Email */}
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-900 mb-2">{t("settings.testEmailConfiguration")}</h2>
-        <p className="text-sm text-gray-500 mb-4">
-          {t("settings.testEmailHelp")}
-        </p>
-        <button
-          type="button"
-          onClick={handleSendTest}
-          disabled={sendingTest}
-          className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {sendingTest ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Send className="h-4 w-4" />
-          )}
-          {t("settings.sendTestEmail")}
-        </button>
-      </div>
-
-      {/* Save */}
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4" />
-          )}
-          {t("settings.saveNotificationSettings")}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Shared Toggle Component
-// ---------------------------------------------------------------------------
-
-function ToggleRow({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  onChange: (val: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-sm font-medium text-gray-900">{label}</p>
-        <p className="text-xs text-gray-500">{description}</p>
-      </div>
-      <button
-        type="button"
-        onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-          checked ? "bg-brand-600" : "bg-gray-200"
-        }`}
-      >
-        <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-            checked ? "translate-x-6" : "translate-x-1"
-          }`}
-        />
-      </button>
-    </div>
-  );
+interface FrameworkOption { id:string; name:string; }
+function FrameworkSelect({value,onChange,enabled}:{value:string;onChange:(value:string)=>void;enabled:boolean}){
+  useModuleLocale();
+  const user=useAuthStore(state=>state.user);
+  const frameworks=useQuery({
+    queryKey:["settings-framework-options",user?.empcloudOrgId,user?.empcloudUserId],enabled,retry:1,
+    queryFn:async()=>{
+      const options:FrameworkOption[]=[];
+      let page=1,totalPages=1;
+      do {
+        const response=await apiGet<PaginatedResponse<FrameworkOption>>("/competencies",{page,perPage:100,is_active:"true",sort:"name",order:"asc"});
+        if(!response.success||!response.data||!Array.isArray(response.data.data))throw new Error("Frameworks unavailable");
+        options.push(...response.data.data);totalPages=response.data.totalPages;page++;
+      }while(page<=totalPages);
+      return options;
+    },
+  });
+  const options=frameworks.data||[];
+  const missing=value&&!options.some(option=>option.id===value);
+  return <><select id="default-framework" name="default_framework" value={value} aria-describedby="framework-help framework-optional framework-state" disabled={frameworks.isLoading||frameworks.isError} onChange={event=>onChange(event.target.value)}>
+    <option value="">{tr("No default framework")}</option>
+    {missing&&<option value={value}>{tr("Saved framework (not in active list)")}</option>}
+    {options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}
+  </select><div id="framework-state">{frameworks.isLoading?<p role="status">{tr("Loading frameworks...")}</p>:frameworks.isError?<p className="st-error" role="alert">{tr("Could not load frameworks. Your saved selection is kept.")}{" "}<button className="st-retry" type="button" onClick={()=>void frameworks.refetch()}>{tr("Try again")}</button></p>:missing?<p>{tr("The saved framework is unavailable or inactive. Choose another if needed.")}</p>:options.length===0?<p>{tr("No active frameworks yet. Add one in Competencies to use a default.")}</p>:null}</div></>;
 }

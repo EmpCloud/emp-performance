@@ -1,3 +1,4 @@
+import { localizedError } from "@/lib/module-translations";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -231,8 +232,7 @@ export function ReviewCycleCreatePage() {
         {/* Error message */}
         {createMutation.isError && (
           <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-            {(createMutation.error as any)?.response?.data?.error?.message ??
-              t("reviewCycleCreate.createError")}
+            {localizedError((createMutation.error as any)?.response?.data?.error?.message, t("reviewCycleCreate.createError"))}
           </div>
         )}
 

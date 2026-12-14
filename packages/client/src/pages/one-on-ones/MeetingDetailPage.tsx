@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -65,6 +66,7 @@ interface MeetingDetail {
 const ACTION_STATUSES = ["open", "in_progress", "done", "cancelled"];
 
 export function MeetingDetailPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -99,9 +101,9 @@ export function MeetingDetailPage() {
     onSuccess: () => {
       invalidate();
       setNewItemTitle("");
-      toast.success("Agenda item added");
+      toast.success(tr("Agenda item added"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to add item"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to add item"))),
   });
 
   const completeItemMutation = useMutation({
@@ -115,27 +117,27 @@ export function MeetingDetailPage() {
     onSuccess: () => {
       invalidate();
       setEditingAgendaId(null);
-      toast.success("Agenda item updated");
+      toast.success(tr("Agenda item updated"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to update"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update"))),
   });
 
   const deleteAgendaMutation = useMutation({
     mutationFn: (itemId: string) => apiDelete(`/meetings/agenda/${itemId}`),
     onSuccess: () => {
       invalidate();
-      toast.success("Agenda item removed");
+      toast.success(tr("Agenda item removed"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to delete"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete"))),
   });
 
   const saveNotesMutation = useMutation({
     mutationFn: (meeting_notes: string) => apiPut(`/meetings/${id}`, { meeting_notes }),
     onSuccess: () => {
       invalidate();
-      toast.success("Notes saved");
+      toast.success(tr("Notes saved"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to save notes"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to save notes"))),
   });
 
   const editMeetingMutation = useMutation({
@@ -143,45 +145,45 @@ export function MeetingDetailPage() {
     onSuccess: () => {
       invalidate();
       setShowEditMeeting(false);
-      toast.success("Meeting updated");
+      toast.success(tr("Meeting updated"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to update"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update"))),
   });
 
   const completeMeetingMutation = useMutation({
     mutationFn: () => apiPost(`/meetings/${id}/complete`),
     onSuccess: () => {
       invalidate();
-      toast.success("Meeting completed");
+      toast.success(tr("Meeting completed"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed"))),
   });
 
   const reopenMutation = useMutation({
     mutationFn: () => apiPost(`/meetings/${id}/reopen`),
     onSuccess: () => {
       invalidate();
-      toast.success("Meeting reopened");
+      toast.success(tr("Meeting reopened"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed"))),
   });
 
   const cancelMutation = useMutation({
     mutationFn: () => apiPost(`/meetings/${id}/cancel`),
     onSuccess: () => {
       invalidate();
-      toast.success("Meeting cancelled");
+      toast.success(tr("Meeting cancelled"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed"))),
   });
 
   const deleteMeetingMutation = useMutation({
     mutationFn: () => apiDelete(`/meetings/${id}`),
     onSuccess: () => {
-      toast.success("Meeting deleted");
+      toast.success(tr("Meeting deleted"));
       navigate("/one-on-ones");
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to delete"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete"))),
   });
 
   const addActionMutation = useMutation({
@@ -191,25 +193,25 @@ export function MeetingDetailPage() {
       setNewActionDesc("");
       setNewActionAssignee("");
       setNewActionDue("");
-      toast.success("Action item added");
+      toast.success(tr("Action item added"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to add"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to add"))),
   });
 
   const updateActionMutation = useMutation({
     mutationFn: (payload: { actionId: string; body: any }) =>
       apiPut(`/meetings/action-items/${payload.actionId}`, payload.body),
     onSuccess: invalidate,
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to update"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update"))),
   });
 
   const deleteActionMutation = useMutation({
     mutationFn: (actionId: string) => apiDelete(`/meetings/action-items/${actionId}`),
     onSuccess: () => {
       invalidate();
-      toast.success("Action item removed");
+      toast.success(tr("Action item removed"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to delete"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete"))),
   });
 
   const meeting = data?.data;
@@ -239,10 +241,8 @@ export function MeetingDetailPage() {
   if (!meeting) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Meeting not found.</p>
-        <Link to="/one-on-ones" className="mt-2 text-brand-600 underline">
-          Back to meetings
-        </Link>
+        <p className="text-gray-500">{tr("Meeting not found.")}</p>
+        <Link to="/one-on-ones" className="mt-2 text-brand-600 underline">{tr("Back to meetings")}</Link>
       </div>
     );
   }
@@ -272,8 +272,7 @@ export function MeetingDetailPage() {
             </span>
             <span className="flex items-center gap-1">
               <Clock className="h-4 w-4" />
-              {meeting.duration_minutes} min
-            </span>
+              {tr("{{count, number}} min", {count:meeting.duration_minutes})}</span>
           </div>
         </div>
         <span
@@ -285,7 +284,7 @@ export function MeetingDetailPage() {
                 : "bg-blue-50 text-blue-700"
           }`}
         >
-          {meeting.status}
+          {enumLabel(meeting.status)}
         </span>
       </div>
 
@@ -296,9 +295,7 @@ export function MeetingDetailPage() {
             onClick={() => setShowEditMeeting((v) => !v)}
             className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Pencil className="h-4 w-4" />
-            Edit details
-          </button>
+            <Pencil className="h-4 w-4" />{tr("Edit details")}</button>
         )}
         {locked && (
           <button
@@ -306,18 +303,16 @@ export function MeetingDetailPage() {
             disabled={reopenMutation.isPending}
             className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
-            <RotateCcw className="h-4 w-4" />
-            Reopen
-          </button>
+            <RotateCcw className="h-4 w-4" />{tr("Reopen")}</button>
         )}
         {isScheduled && (
           <button
             onClick={async () => {
               if (
                 await confirm({
-                  title: "Cancel meeting?",
-                  message: "Cancel this meeting? It can be reopened later.",
-                  confirmLabel: "Cancel meeting",
+                  title: tr("Cancel meeting?"),
+                  message: tr("Cancel this meeting? It can be reopened later."),
+                  confirmLabel: tr("Cancel meeting"),
                   variant: "default",
                 })
               ) {
@@ -327,17 +322,15 @@ export function MeetingDetailPage() {
             disabled={cancelMutation.isPending}
             className="flex items-center gap-1.5 rounded-lg border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50"
           >
-            <Ban className="h-4 w-4" />
-            Cancel
-          </button>
+            <Ban className="h-4 w-4" />{tr("Cancel")}</button>
         )}
         <button
           onClick={async () => {
             if (
               await confirm({
-                title: "Delete meeting?",
-                message: "Permanently delete this meeting and all its items?",
-                confirmLabel: "Delete",
+                title: tr("Delete meeting?"),
+                message: tr("Permanently delete this meeting and all its items?"),
+                confirmLabel: tr("Delete"),
                 variant: "danger",
               })
             ) {
@@ -347,9 +340,7 @@ export function MeetingDetailPage() {
           disabled={deleteMeetingMutation.isPending}
           className="flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
         >
-          <Trash2 className="h-4 w-4" />
-          Delete
-        </button>
+          <Trash2 className="h-4 w-4" />{tr("Delete")}</button>
       </div>
 
       {showEditMeeting && !locked && (
@@ -364,7 +355,7 @@ export function MeetingDetailPage() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Agenda Items */}
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">Agenda Items</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Agenda Items")}</h2>
 
           <div className="mt-4 space-y-2">
             {(meeting.agendaItems || []).map((item) =>
@@ -406,7 +397,7 @@ export function MeetingDetailPage() {
                     }}
                     disabled={locked}
                     className="mt-0.5 flex-shrink-0"
-                    title="Toggle discussed"
+                    title={tr("Toggle discussed")}
                   >
                     {item.is_discussed ? (
                       <CheckCircle2 className="h-5 w-5 text-green-500" />
@@ -434,7 +425,7 @@ export function MeetingDetailPage() {
                           setEditingAgendaTitle(item.title);
                         }}
                         className="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-600"
-                        title="Edit"
+                        title={tr("Edit")}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -442,16 +433,16 @@ export function MeetingDetailPage() {
                         onClick={async () => {
                           if (
                             await confirm({
-                              title: "Remove agenda item?",
-                              message: "Remove this agenda item?",
-                              confirmLabel: "Remove",
+                              title: tr("Remove agenda item?"),
+                              message: tr("Remove this agenda item?"),
+                              confirmLabel: tr("Remove"),
                               variant: "danger",
                             })
                           )
                             deleteAgendaMutation.mutate(item.id);
                         }}
                         className="rounded p-1 text-gray-400 hover:bg-red-100 hover:text-red-600"
-                        title="Delete"
+                        title={tr("Delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -462,7 +453,7 @@ export function MeetingDetailPage() {
             )}
 
             {meeting.agendaItems?.length === 0 && (
-              <p className="text-sm text-gray-400 italic">No agenda items yet.</p>
+              <p className="text-sm text-gray-400 italic">{tr("No agenda items yet.")}</p>
             )}
           </div>
 
@@ -477,7 +468,7 @@ export function MeetingDetailPage() {
               <input
                 value={newItemTitle}
                 onChange={(e) => setNewItemTitle(e.target.value)}
-                placeholder="Add agenda item..."
+                placeholder={tr("Add agenda item...")}
                 className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
               <button
@@ -493,14 +484,14 @@ export function MeetingDetailPage() {
 
         {/* Notes */}
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">Meeting Notes</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Meeting Notes")}</h2>
           <textarea
             value={currentNotes}
             onChange={(e) => setNotes(e.target.value)}
             disabled={locked || !canEditNotes}
             rows={10}
             className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
-            placeholder={canEditNotes ? "Take notes during the meeting..." : "Only the meeting manager can edit notes."}
+            placeholder={canEditNotes ? tr("Take notes during the meeting...") : tr("Only the meeting manager can edit notes.")}
           />
           {!locked && (
             <div className="mt-3 flex justify-between">
@@ -511,7 +502,7 @@ export function MeetingDetailPage() {
                   className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 >
                   <Save className="h-4 w-4" />
-                  {saveNotesMutation.isPending ? "Saving..." : "Save Notes"}
+                  {saveNotesMutation.isPending ? tr("Saving...") : tr("Save Notes")}
                 </button>
               ) : (
                 <div />
@@ -522,7 +513,7 @@ export function MeetingDetailPage() {
                 className="flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                {completeMeetingMutation.isPending ? "Completing..." : "Complete Meeting"}
+                {completeMeetingMutation.isPending ? tr("Completing...") : tr("Complete Meeting")}
               </button>
             </div>
           )}
@@ -532,9 +523,7 @@ export function MeetingDetailPage() {
       {/* Action Items */}
       <div className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-          <ListTodo className="h-5 w-5 text-brand-600" />
-          Action Items
-        </h2>
+          <ListTodo className="h-5 w-5 text-brand-600" />{tr("Action Items")}</h2>
 
         <div className="mt-4 space-y-2">
           {(meeting.actionItems || []).map((a) => (
@@ -551,8 +540,8 @@ export function MeetingDetailPage() {
                   {a.description}
                 </p>
                 <p className="mt-0.5 text-xs text-gray-500">
-                  {a.assignee_name ?? (a.assignee_id ? `#${a.assignee_id}` : "Unassigned")}
-                  {a.due_date ? ` · due ${a.due_date}` : ""}
+                  {a.assignee_name ?? (a.assignee_id ? `#${a.assignee_id}` : tr("Unassigned"))}
+                  {a.due_date ? tr(" · due {{value0}}", {value0: a.due_date}) : ""}
                 </p>
               </div>
               <select
@@ -565,7 +554,7 @@ export function MeetingDetailPage() {
               >
                 {ACTION_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {s.replace("_", " ")}
+                    {enumLabel(s)}
                   </option>
                 ))}
               </select>
@@ -574,16 +563,16 @@ export function MeetingDetailPage() {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: "Remove action item?",
-                        message: "Remove this action item?",
-                        confirmLabel: "Remove",
+                        title: tr("Remove action item?"),
+                        message: tr("Remove this action item?"),
+                        confirmLabel: tr("Remove"),
                         variant: "danger",
                       })
                     )
                       deleteActionMutation.mutate(a.id);
                   }}
                   className="rounded p-1 text-gray-400 hover:bg-red-100 hover:text-red-600"
-                  title="Delete"
+                  title={tr("Delete")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -591,7 +580,7 @@ export function MeetingDetailPage() {
             </div>
           ))}
           {meeting.actionItems?.length === 0 && (
-            <p className="text-sm text-gray-400 italic">No action items yet.</p>
+            <p className="text-sm text-gray-400 italic">{tr("No action items yet.")}</p>
           )}
         </div>
 
@@ -611,7 +600,7 @@ export function MeetingDetailPage() {
             <input
               value={newActionDesc}
               onChange={(e) => setNewActionDesc(e.target.value)}
-              placeholder="New action item..."
+              placeholder={tr("New action item...")}
               className="flex-1 min-w-[200px] rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
             <select
@@ -619,7 +608,7 @@ export function MeetingDetailPage() {
               onChange={(e) => setNewActionAssignee(e.target.value)}
               className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
-              <option value="">Unassigned</option>
+              <option value="">{tr("Unassigned")}</option>
               {orgUsers.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.full_name}
@@ -637,9 +626,7 @@ export function MeetingDetailPage() {
               disabled={!newActionDesc.trim() || addActionMutation.isPending}
               className="flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
-              Add
-            </button>
+              <Plus className="h-4 w-4" />{tr("Add")}</button>
           </form>
         )}
       </div>
@@ -658,6 +645,7 @@ function EditMeetingForm({
   onCancel: () => void;
   onSave: (body: any) => void;
 }) {
+  useModuleLocale();
   // Seed the form from the meeting's LOCAL date/time. Submit re-parses
   // `${date}T${time}` as local before converting back to UTC, so reading the
   // UTC parts here would shift the meeting by the tz offset on every save.
@@ -680,7 +668,7 @@ function EditMeetingForm({
       className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3"
     >
       <div>
-        <label className="block text-sm font-medium text-gray-700">Title</label>
+        <label className="block text-sm font-medium text-gray-700">{tr("Title")}</label>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -691,7 +679,7 @@ function EditMeetingForm({
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className="block text-sm font-medium text-gray-700">Date</label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Date")}</label>
           <input
             type="date"
             value={date}
@@ -701,7 +689,7 @@ function EditMeetingForm({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Time</label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Time")}</label>
           <input
             type="time"
             value={time}
@@ -710,7 +698,7 @@ function EditMeetingForm({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Duration (min)</label>
+          <label className="block text-sm font-medium text-gray-700">{tr("Duration (min)")}</label>
           <select
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value))}
@@ -730,15 +718,13 @@ function EditMeetingForm({
           disabled={isPending}
           className="rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
-          {isPending ? "Saving..." : "Save changes"}
+          {isPending ? tr("Saving...") : tr("Save changes")}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
-        >
-          Cancel
-        </button>
+        >{tr("Cancel")}</button>
       </div>
     </form>
   );

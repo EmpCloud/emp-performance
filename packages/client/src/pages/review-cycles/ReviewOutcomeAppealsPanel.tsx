@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/module-translations";
 import { useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -283,7 +284,7 @@ export function ReviewOutcomeAppealsPanel({ cycleId }: { cycleId: string }) {
                       <span className="inline-flex items-center gap-1.5">
                         <Scale className="h-4 w-4 text-brand-600" aria-hidden="true" />
                         {t("reviewCycleDetail.appeals.releasedRating", {
-                          rating: Number(outcome.released_rating).toFixed(2),
+                          rating: formatNumber(Number(outcome.released_rating), {minimumFractionDigits:2, maximumFractionDigits:2}),
                         })}
                       </span>
                       <span className="inline-flex items-center gap-1.5">

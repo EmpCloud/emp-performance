@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -34,6 +35,7 @@ function textToAnchors(text: string): string[] {
 }
 
 export function CompetencyLevelsEditor({ competencyId }: { competencyId: string }) {
+  useModuleLocale();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [addMode, setAddMode] = useState(false);
@@ -69,10 +71,10 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
       invalidate();
       setAddMode(false);
       resetForm();
-      toast.success("Level added");
+      toast.success(tr("Level added"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to add level"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to add level"))),
   });
 
   const updateMutation = useMutation({
@@ -82,10 +84,10 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
       invalidate();
       setEditId(null);
       resetForm();
-      toast.success("Level updated");
+      toast.success(tr("Level updated"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update level"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update level"))),
   });
 
   const deleteMutation = useMutation({
@@ -93,10 +95,10 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
       apiDelete(`/competencies/${competencyId}/levels/${levelId}`),
     onSuccess: () => {
       invalidate();
-      toast.success("Level deleted");
+      toast.success(tr("Level deleted"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to delete level"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete level"))),
   });
 
   function startAdd() {
@@ -136,17 +138,14 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-gray-100 bg-gray-50/60 p-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-          Proficiency Levels ({levels.length})
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{tr("Proficiency Levels (")}{levels.length})
         </h4>
         {!addMode && !editId && (
           <button
             onClick={startAdd}
             className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Plus className="h-3.5 w-3.5" />
-            Add Level
-          </button>
+            <Plus className="h-3.5 w-3.5" />{tr("Add Level")}</button>
         )}
       </div>
 
@@ -154,8 +153,7 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
         <div className="space-y-2 rounded-md border border-brand-200 bg-white p-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700">
-                Level # <span className="text-red-500">*</span>
+              <label className="mb-1 block text-xs font-medium text-gray-700">{tr("Level #")}{" "}<span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -167,20 +165,19 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-gray-700">
-                Name <span className="text-red-500">*</span>
+              <label className="mb-1 block text-xs font-medium text-gray-700">{tr("Name")}{" "}<span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. Beginner, Proficient, Expert"
+                placeholder={tr("e.g. Beginner, Proficient, Expert")}
                 className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">Description</label>
+            <label className="mb-1 block text-xs font-medium text-gray-700">{tr("Description")}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
@@ -189,9 +186,8 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">
-              Behavioral Anchors{" "}
-              <span className="font-normal text-gray-400">(one per line)</span>
+            <label className="mb-1 block text-xs font-medium text-gray-700">{tr("Behavioral Anchors")}{" "}
+              <span className="font-normal text-gray-400">{tr("(one per line)")}</span>
             </label>
             <textarea
               value={form.anchors}
@@ -213,23 +209,21 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
               className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              {editId ? "Update" : "Add"}
+              {editId ? tr("Update") : tr("Add")}
             </button>
             <button
               onClick={handleCancel}
               className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              <X className="h-3.5 w-3.5" />
-              Cancel
-            </button>
+              <X className="h-3.5 w-3.5" />{tr("Cancel")}</button>
           </div>
         </div>
       )}
 
       {isLoading ? (
-        <p className="text-xs text-gray-400">Loading levels…</p>
+        <p className="text-xs text-gray-400">{tr("Loading levels…")}</p>
       ) : levels.length === 0 && !addMode ? (
-        <p className="text-xs text-gray-400">No proficiency levels defined yet.</p>
+        <p className="text-xs text-gray-400">{tr("No proficiency levels defined yet.")}</p>
       ) : (
         <div className="space-y-1.5">
           {levels.map((lvl) => (
@@ -265,9 +259,9 @@ export function CompetencyLevelsEditor({ competencyId }: { competencyId: string 
                     onClick={async () => {
                       if (
                         await confirm({
-                          title: "Delete level?",
-                          message: `Delete level "${lvl.name}"?`,
-                          confirmLabel: "Delete",
+                          title: tr("Delete level?"),
+                          message: tr("Delete level \"{{value0}}\"?", {value0: lvl.name}),
+                          confirmLabel: tr("Delete"),
                           variant: "danger",
                         })
                       ) {

@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -73,6 +74,7 @@ const APPEAL_GOVERNANCE_ROLES: ReadonlySet<CanonicalRole> = new Set([
 ]);
 
 export function ReviewCycleDetailPage() {
+  useModuleLocale();
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
@@ -310,7 +312,7 @@ export function ReviewCycleDetailPage() {
               colorClass={STATUS_BADGE[cycle.status] ?? "bg-gray-100 text-gray-700"}
               className="capitalize"
             >
-              {cycle.status.replace(/_/g, " ")}
+              {enumLabel(cycle.status)}
             </StatusBadge>
           </div>
           {cycle.description && (
@@ -386,20 +388,17 @@ export function ReviewCycleDetailPage() {
       {/* Error banners */}
       {launchMutation.isError && (
         <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {(launchMutation.error as any)?.response?.data?.error?.message ??
-            t("reviewCycleDetail.failedToLaunch")}
+          {localizedError((launchMutation.error as any)?.response?.data?.error?.message, t("reviewCycleDetail.failedToLaunch"))}
         </div>
       )}
       {transitionMutation.isError && (
         <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {(transitionMutation.error as any)?.response?.data?.error?.message ??
-            t("reviewCycleDetail.failedToTransition")}
+          {localizedError((transitionMutation.error as any)?.response?.data?.error?.message, t("reviewCycleDetail.failedToTransition"))}
         </div>
       )}
       {closeMutation.isError && (
         <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {(closeMutation.error as any)?.response?.data?.error?.message ??
-            t("reviewCycleDetail.failedToClose")}
+          {localizedError((closeMutation.error as any)?.response?.data?.error?.message, t("reviewCycleDetail.failedToClose"))}
         </div>
       )}
 
@@ -566,8 +565,7 @@ export function ReviewCycleDetailPage() {
               </div>
               {addParticipantMutation.isError && (
                 <p className="text-sm text-red-600">
-                  {(addParticipantMutation.error as any)?.response?.data?.error?.message ??
-                    t("reviewCycleDetail.failedToAddParticipants")}
+                  {localizedError((addParticipantMutation.error as any)?.response?.data?.error?.message, t("reviewCycleDetail.failedToAddParticipants"))}
                 </p>
               )}
             </form>
@@ -629,7 +627,7 @@ export function ReviewCycleDetailPage() {
                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge colorClass="bg-gray-100 text-gray-700" className="capitalize">
-                          {p.status}
+                          {enumLabel(p.status)}
                         </StatusBadge>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">
@@ -784,13 +782,13 @@ export function ReviewCycleDetailPage() {
             <div>
               <p className="text-xs font-medium text-gray-500 uppercase">{t("reviewCycleDetail.type")}</p>
               <p className="mt-1 text-sm text-gray-900 capitalize">
-                {cycle.type.replace(/_/g, " ")}
+                {enumLabel(cycle.type)}
               </p>
             </div>
             <div>
               <p className="text-xs font-medium text-gray-500 uppercase">{t("common.status")}</p>
               <p className="mt-1 text-sm text-gray-900 capitalize">
-                {cycle.status.replace(/_/g, " ")}
+                {enumLabel(cycle.status)}
               </p>
             </div>
             <div>
@@ -835,6 +833,7 @@ export function ReviewCycleDetailPage() {
 // Edit cycle form (rendered when ?edit=1). PUTs the editable fields (#R5).
 // ---------------------------------------------------------------------------
 function EditCycleForm({ cycle, onClose }: { cycle: CycleDetail; onClose: () => void }) {
+  useModuleLocale();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [name, setName] = useState(cycle.name);
@@ -956,8 +955,7 @@ function EditCycleForm({ cycle, onClose }: { cycle: CycleDetail; onClose: () => 
       )}
       {updateMutation.isError && (
         <p className="text-sm text-red-600">
-          {(updateMutation.error as any)?.response?.data?.error?.message ??
-            t("reviewCycleDetail.failedToUpdate")}
+          {localizedError((updateMutation.error as any)?.response?.data?.error?.message, t("reviewCycleDetail.failedToUpdate"))}
         </p>
       )}
 

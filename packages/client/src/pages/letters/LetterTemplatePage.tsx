@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import {
   useQuery,
@@ -29,11 +30,11 @@ import type {
 } from "@emp-performance/shared";
 
 const LETTER_TYPES: { key: LetterType; label: string; color: string }[] = [
-  { key: "appraisal", label: "Appraisal", color: "bg-blue-100 text-blue-700" },
-  { key: "increment", label: "Increment", color: "bg-green-100 text-green-700" },
-  { key: "promotion", label: "Promotion", color: "bg-purple-100 text-purple-700" },
-  { key: "confirmation", label: "Confirmation", color: "bg-amber-100 text-amber-700" },
-  { key: "warning", label: "Warning", color: "bg-red-100 text-red-700" },
+  { key: "appraisal", get label() { return tr("Appraisal"); }, color: "bg-blue-100 text-blue-700" },
+  { key: "increment", get label() { return tr("Increment"); }, color: "bg-green-100 text-green-700" },
+  { key: "promotion", get label() { return tr("Promotion"); }, color: "bg-purple-100 text-purple-700" },
+  { key: "confirmation", get label() { return tr("Confirmation"); }, color: "bg-amber-100 text-amber-700" },
+  { key: "warning", get label() { return tr("Warning"); }, color: "bg-red-100 text-red-700" },
 ];
 
 function getTypeColor(type: string) {
@@ -64,6 +65,7 @@ function TemplateForm({
   onCancel: () => void;
   saving: boolean;
 }) {
+  useModuleLocale();
   const [name, setName] = useState(initial?.name ?? "");
   const [type, setType] = useState<LetterType>(initial?.type ?? "appraisal");
   const [content, setContent] = useState(initial?.content_template ?? "");
@@ -77,19 +79,19 @@ function TemplateForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Template Name</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Template Name")}</label>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
           className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          placeholder="e.g., Annual Appraisal Letter"
+          placeholder={tr("e.g., Annual Appraisal Letter")}
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Letter Type</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Letter Type")}</label>
         <select
           value={type}
           onChange={(e) => setType(e.target.value as LetterType)}
@@ -104,11 +106,8 @@ function TemplateForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Template Content (Handlebars)
-        </label>
-        <p className="text-xs text-gray-400 mb-2">
-          Available variables: {"{{employee_name}}"}, {"{{designation}}"}, {"{{manager_name}}"}, {"{{organization_name}}"}, {"{{date}}"}, {"{{overall_rating}}"}, {"{{review_summary}}"}, {"{{strengths}}"}, {"{{improvements}}"}
+        <label className="block text-sm font-medium text-gray-700 mb-1">{tr("Template Content (Handlebars)")}</label>
+        <p className="text-xs text-gray-400 mb-2">{tr("Available variables:")}{" "}{"{{employee_name}}"}, {"{{designation}}"}, {"{{manager_name}}"}, {"{{organization_name}}"}, {"{{date}}"}, {"{{overall_rating}}"}, {"{{review_summary}}"}, {"{{strengths}}"}, {"{{improvements}}"}
         </p>
         <textarea
           value={content}
@@ -128,9 +127,7 @@ function TemplateForm({
           onChange={(e) => setIsDefault(e.target.checked)}
           className="rounded border-gray-300 text-brand-600 focus:ring-brand-500"
         />
-        <label htmlFor="is_default" className="text-sm text-gray-700">
-          Set as default template for this type
-        </label>
+        <label htmlFor="is_default" className="text-sm text-gray-700">{tr("Set as default template for this type")}</label>
       </div>
 
       <div className="flex justify-end gap-2 pt-2">
@@ -138,32 +135,28 @@ function TemplateForm({
           type="button"
           onClick={onCancel}
           className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          Cancel
-        </button>
+        >{tr("Cancel")}</button>
         <button
           type="button"
           onClick={() => onPreview(content)}
           disabled={!content}
           className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
-          <Eye className="h-4 w-4" />
-          Preview
-        </button>
+          <Eye className="h-4 w-4" />{tr("Preview")}</button>
         <button
           type="submit"
           disabled={saving || !name || !content}
           className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {initial ? "Update" : "Create"} Template
-        </button>
+          {initial ? tr("Update Template") : tr("Create Template")}</button>
       </div>
     </form>
   );
 }
 
 export function LetterTemplatePage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -225,10 +218,8 @@ export function LetterTemplatePage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Letter Templates</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage performance letter templates for appraisals, increments, and more.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("Letter Templates")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Manage performance letter templates for appraisals, increments, and more.")}</p>
         </div>
         <button
           onClick={() => {
@@ -237,9 +228,7 @@ export function LetterTemplatePage() {
           }}
           className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 transition-colors"
         >
-          <Plus className="h-4 w-4" />
-          New Template
-        </button>
+          <Plus className="h-4 w-4" />{tr("New Template")}</button>
       </div>
 
       {/* Filters */}
@@ -257,7 +246,7 @@ export function LetterTemplatePage() {
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by name or content…"
+            placeholder={tr("Search by name or content…")}
             className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           />
         </form>
@@ -269,7 +258,7 @@ export function LetterTemplatePage() {
           }}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
         >
-          <option value="">All Types</option>
+          <option value="">{tr("All Types")}</option>
           {LETTER_TYPES.map((t) => (
             <option key={t.key} value={t.key}>
               {t.label}
@@ -288,16 +277,13 @@ export function LetterTemplatePage() {
             >
               <X className="h-5 w-5" />
             </button>
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">Template Preview</h2>
+            <h2 className="mb-4 text-lg font-semibold text-gray-900">{tr("Template Preview")}</h2>
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
               <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">
-                {preview || "(empty)"}
+                {preview || tr("(empty)")}
               </div>
             </div>
-            <p className="mt-3 text-xs text-gray-400">
-              Variables are shown as placeholders here; real employee values are filled in when a
-              letter is generated.
-            </p>
+            <p className="mt-3 text-xs text-gray-400">{tr("Variables are shown as placeholders here; real employee values are filled in when a letter is generated.")}</p>
           </div>
         </div>
       )}
@@ -306,7 +292,7 @@ export function LetterTemplatePage() {
       {(showForm || editingTemplate) && (
         <div className="mt-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">
-            {editingTemplate ? "Edit Template" : "New Template"}
+            {editingTemplate ? tr("Edit Template") : tr("New Template")}
           </h2>
           <TemplateForm
             initial={
@@ -347,7 +333,7 @@ export function LetterTemplatePage() {
         {!isLoading && templates.length === 0 && (
           <EmptyState
             icon={FileText}
-            title="No templates found. Create your first letter template."
+            title={tr("No templates found. Create your first letter template.")}
             className=""
           />
         )}
@@ -365,13 +351,10 @@ export function LetterTemplatePage() {
                     {getTypeLabel(template.type)}
                   </StatusBadge>
                   {template.is_default && (
-                    <StatusBadge colorClass="bg-brand-50 text-brand-700" className="px-2" icon={<Check className="h-3 w-3" />}>
-                      Default
-                    </StatusBadge>
+                    <StatusBadge colorClass="bg-brand-50 text-brand-700" className="px-2" icon={<Check className="h-3 w-3" />}>{tr("Default")}</StatusBadge>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-gray-400">
-                  Created {formatDate(template.created_at)}
+                <p className="mt-1 text-xs text-gray-400">{tr("Created")}{" "}{formatDate(template.created_at)}
                 </p>
                 <pre className="mt-2 max-h-20 overflow-hidden text-xs text-gray-500 whitespace-pre-wrap font-mono bg-gray-50 rounded p-2">
                   {template.content_template.slice(0, 200)}
@@ -383,7 +366,7 @@ export function LetterTemplatePage() {
                 <button
                   onClick={() => previewMutation.mutate(template.content_template)}
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                  title="Preview"
+                  title={tr("Preview")}
                 >
                   <Eye className="h-4 w-4" />
                 </button>
@@ -393,7 +376,7 @@ export function LetterTemplatePage() {
                     setEditingTemplate(template);
                   }}
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                  title="Edit"
+                  title={tr("Edit")}
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -401,9 +384,9 @@ export function LetterTemplatePage() {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: "Delete template?",
-                        message: "Delete this template? Issued letters will be preserved.",
-                        confirmLabel: "Delete",
+                        title: tr("Delete template?"),
+                        message: tr("Delete this template? Issued letters will be preserved."),
+                        confirmLabel: tr("Delete"),
                         variant: "danger",
                       })
                     ) {
@@ -411,7 +394,7 @@ export function LetterTemplatePage() {
                     }
                   }}
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                  title="Delete"
+                  title={tr("Delete")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -34,12 +35,12 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  active: "Active",
-  extended: "Extended",
-  completed_success: "Completed (Success)",
-  completed_failure: "Completed (Failure)",
-  cancelled: "Cancelled",
+  get draft() { return tr("Draft"); },
+  get active() { return tr("Active"); },
+  get extended() { return tr("Extended"); },
+  get completed_success() { return tr("Completed (Success)"); },
+  get completed_failure() { return tr("Completed (Failure)"); },
+  get cancelled() { return tr("Cancelled"); },
 };
 
 const OBJ_STATUS_ICON: Record<string, React.ReactNode> = {
@@ -51,11 +52,11 @@ const OBJ_STATUS_ICON: Record<string, React.ReactNode> = {
 };
 
 const OBJ_STATUS_LABELS: Record<string, string> = {
-  not_started: "Not Started",
-  in_progress: "In Progress",
-  completed: "Met",
-  at_risk: "At Risk",
-  cancelled: "Not Met",
+  get not_started() { return tr("Not Started"); },
+  get in_progress() { return tr("In Progress"); },
+  get completed() { return tr("Met"); },
+  get at_risk() { return tr("At Risk"); },
+  get cancelled() { return tr("Not Met"); },
 };
 
 interface PIPFull extends PerformanceImprovementPlan {
@@ -64,6 +65,7 @@ interface PIPFull extends PerformanceImprovementPlan {
 }
 
 export function MyPIPPage() {
+  useModuleLocale();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
 
@@ -121,17 +123,16 @@ export function MyPIPPage() {
   const acknowledgeMutation = useMutation({
     mutationFn: (body: any) => apiPost(`/pips/${pipId}/acknowledge`, body),
     onSuccess: () => {
-      toast.success("PIP acknowledged");
+      toast.success(tr("PIP acknowledged"));
       queryClient.invalidateQueries({ queryKey: ["my-pip-detail", pipId] });
       setAckNote("");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to acknowledge PIP"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to acknowledge PIP"))),
   });
 
   if (listError || (!activePipId && extendedError) || (pipId && pipError)) {
-    return <div role="alert">Unable to load your performance improvement plan.
-      <button onClick={() => { if (listError) void retryList(); else if (pipId) void retryDetail(); else void retryExtended(); }}>Retry</button>
+    return <div role="alert">{tr("Unable to load your performance improvement plan.")}<button onClick={() => { if (listError) void retryList(); else if (pipId) void retryDetail(); else void retryExtended(); }}>{tr("Retry")}</button>
     </div>;
   }
 
@@ -147,17 +148,13 @@ export function MyPIPPage() {
   if (!pipId || !pip) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">My PIP</h1>
-        <p className="mt-1 text-sm text-gray-500">Performance Improvement Plan status.</p>
+        <h1 className="text-2xl font-bold text-gray-900">{tr("My PIP")}</h1>
+        <p className="mt-1 text-sm text-gray-500">{tr("Performance Improvement Plan status.")}</p>
 
         <div className="mt-8 rounded-lg border border-gray-200 bg-white p-12 text-center">
           <ShieldCheck className="mx-auto h-12 w-12 text-green-400" />
-          <p className="mt-3 text-sm font-medium text-gray-700">
-            No active performance improvement plan
-          </p>
-          <p className="mt-1 text-sm text-gray-500">
-            You currently do not have an active PIP. Keep up the good work!
-          </p>
+          <p className="mt-3 text-sm font-medium text-gray-700">{tr("No active performance improvement plan")}</p>
+          <p className="mt-1 text-sm text-gray-500">{tr("You currently do not have an active PIP. Keep up the good work!")}</p>
         </div>
       </div>
     );
@@ -176,10 +173,8 @@ export function MyPIPPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">My PIP</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Your performance improvement plan details and progress.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{tr("My PIP")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{tr("Your performance improvement plan details and progress.")}</p>
         </div>
         <StatusBadge colorClass={STATUS_COLORS[pip.status]} className="px-3 py-1">
           {STATUS_LABELS[pip.status]}
@@ -190,48 +185,37 @@ export function MyPIPPage() {
       <div className="mt-6 rounded-lg border border-gray-200 bg-white p-5">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Start Date
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Start Date")}</p>
             <p className="mt-1 text-sm text-gray-900">{formatDate(pip.start_date)}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              End Date
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("End Date")}</p>
             <p className="mt-1 text-sm text-gray-900">
               {formatDate(effectiveEndDate)}
               {pip.extended_end_date && (
-                <span className="ml-1 text-xs text-amber-600">(extended)</span>
+                <span className="ml-1 text-xs text-amber-600">{tr("(extended)")}</span>
               )}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Days Remaining
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Days Remaining")}</p>
             <p
               className={cn(
                 "mt-1 text-sm font-semibold",
                 daysRemaining <= 7 ? "text-red-600" : "text-gray-900",
               )}
             >
-              {daysRemaining} days
-            </p>
+              {tr(daysRemaining === 1 ? "{{count, number}} day" : "{{count, number}} days", {count:daysRemaining})}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Objectives Met
-            </p>
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Objectives Met")}</p>
             <p className="mt-1 text-sm font-semibold text-gray-900">
               {objectivesMet}/{pip.objectives.length}
             </p>
           </div>
         </div>
         <div className="mt-4 border-t border-gray-100 pt-4">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-            Reason
-          </p>
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{tr("Reason")}</p>
           <p className="mt-1 text-sm text-gray-700">{pip.reason}</p>
         </div>
       </div>
@@ -240,31 +224,25 @@ export function MyPIPPage() {
       <div className="mt-6 rounded-lg border border-gray-200 bg-white p-5">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-brand-600" />
-          <h2 className="text-sm font-semibold text-gray-900">Acknowledgement</h2>
+          <h2 className="text-sm font-semibold text-gray-900">{tr("Acknowledgement")}</h2>
         </div>
         {pip.acknowledged_at ? (
           <div className="mt-3 rounded-md border border-green-200 bg-green-50 px-4 py-3">
-            <p className="text-sm font-medium text-green-800">
-              You acknowledged this plan on {formatDate(pip.acknowledged_at)}.
+            <p className="text-sm font-medium text-green-800">{tr("You acknowledged this plan on")}{" "}{formatDate(pip.acknowledged_at)}.
             </p>
             {pip.acknowledgement_note && (
-              <p className="mt-1 text-sm text-green-700">
-                Your note: {pip.acknowledgement_note}
+              <p className="mt-1 text-sm text-green-700">{tr("Your note:")}{" "}{pip.acknowledgement_note}
               </p>
             )}
           </div>
         ) : (
           <div className="mt-3">
-            <p className="text-sm text-gray-600">
-              By acknowledging, you confirm that you have read and understood this
-              Performance Improvement Plan. This does not indicate agreement with its
-              contents.
-            </p>
+            <p className="text-sm text-gray-600">{tr("By acknowledging, you confirm that you have read and understood this Performance Improvement Plan. This does not indicate agreement with its contents.")}</p>
             <textarea
               value={ackNote}
               onChange={(e) => setAckNote(e.target.value)}
               rows={2}
-              placeholder="Optional: add a comment with your acknowledgement..."
+              placeholder={tr("Optional: add a comment with your acknowledgement...")}
               className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
             <button
@@ -277,7 +255,7 @@ export function MyPIPPage() {
               className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4" />
-              {acknowledgeMutation.isPending ? "Submitting..." : "Acknowledge PIP"}
+              {acknowledgeMutation.isPending ? tr("Submitting...") : tr("Acknowledge PIP")}
             </button>
           </div>
         )}
@@ -288,12 +266,12 @@ export function MyPIPPage() {
         <div className="lg:col-span-2">
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Objectives</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Objectives")}</h2>
             </div>
 
             {pip.objectives.length === 0 && (
               <div className="p-8 text-center">
-                <p className="text-sm text-gray-500">No objectives defined yet.</p>
+                <p className="text-sm text-gray-500">{tr("No objectives defined yet.")}</p>
               </div>
             )}
 
@@ -315,13 +293,11 @@ export function MyPIPPage() {
                         <p className="mt-1 text-xs text-gray-500">{obj.description}</p>
                       )}
                       {obj.success_criteria && (
-                        <p className="mt-1 text-xs text-gray-400">
-                          Success criteria: {obj.success_criteria}
+                        <p className="mt-1 text-xs text-gray-400">{tr("Success criteria:")}{" "}{obj.success_criteria}
                         </p>
                       )}
                       {obj.due_date && (
-                        <p className="mt-1 text-xs text-gray-400">
-                          Due: {formatDate(obj.due_date)}
+                        <p className="mt-1 text-xs text-gray-400">{tr("Due:")}{" "}{formatDate(obj.due_date)}
                         </p>
                       )}
                     </div>
@@ -336,30 +312,26 @@ export function MyPIPPage() {
         <div>
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Updates</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Updates")}</h2>
               <button
                 onClick={() => setShowAddUpdate(true)}
                 className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add Response
-              </button>
+                <Plus className="h-3.5 w-3.5" />{tr("Add Response")}</button>
             </div>
 
             {showAddUpdate && (
               <div className="border-b border-gray-200 px-5 py-4 bg-gray-50">
                 <div className="space-y-3">
                   <textarea
-                    placeholder="Share your progress, ask questions, or respond to feedback..."
+                    placeholder={tr("Share your progress, ask questions, or respond to feedback...")}
                     value={updateNotes}
                     onChange={(e) => setUpdateNotes(e.target.value)}
                     rows={4}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   />
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">
-                      Self-assessment rating (optional, 1-5)
-                    </label>
+                    <label className="block text-xs text-gray-500 mb-1">{tr("Self-assessment rating (optional, 1-5)")}</label>
                     <input
                       type="number"
                       min={1}
@@ -382,14 +354,12 @@ export function MyPIPPage() {
                       disabled={!updateNotes.trim() || addUpdateMutation.isPending}
                       className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                     >
-                      {addUpdateMutation.isPending ? "Submitting..." : "Submit"}
+                      {addUpdateMutation.isPending ? tr("Submitting...") : tr("Submit")}
                     </button>
                     <button
                       onClick={() => setShowAddUpdate(false)}
                       className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
+                    >{tr("Cancel")}</button>
                   </div>
                 </div>
               </div>
@@ -398,7 +368,7 @@ export function MyPIPPage() {
             {pip.updates.length === 0 && !showAddUpdate && (
               <div className="p-8 text-center">
                 <MessageSquare className="mx-auto h-8 w-8 text-gray-300" />
-                <p className="mt-2 text-sm text-gray-500">No updates yet.</p>
+                <p className="mt-2 text-sm text-gray-500">{tr("No updates yet.")}</p>
               </div>
             )}
 
@@ -409,9 +379,7 @@ export function MyPIPPage() {
                     <Calendar className="h-3 w-3" />
                     {formatDate(update.created_at)}
                     {update.author_id === user?.empcloudUserId && (
-                      <span className="ml-auto rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
-                        You
-                      </span>
+                      <span className="ml-auto rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{tr("You")}</span>
                     )}
                     {update.progress_rating && (
                       <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">

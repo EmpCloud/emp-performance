@@ -140,6 +140,12 @@
 .dark .recharts-tooltip-item { color: #f3f4f6 !important; }
 
 /* Print ------------------------------------------------------------ */
+/* Back and forward actions follow the reading direction. */
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-right {
+  scale: -1 1;
+}
+
 @media print {
   .dark { background: white !important; color: black !important; }
 }

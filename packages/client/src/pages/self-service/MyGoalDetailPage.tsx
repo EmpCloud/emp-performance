@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,14 +28,15 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  not_started: "Not Started",
-  in_progress: "In Progress",
-  at_risk: "At Risk",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  get not_started() { return tr("Not Started"); },
+  get in_progress() { return tr("In Progress"); },
+  get at_risk() { return tr("At Risk"); },
+  get completed() { return tr("Completed"); },
+  get cancelled() { return tr("Cancelled"); },
 };
 
 function ProgressBar({ value, className }: { value: number; className?: string }) {
+  useModuleLocale();
   const color =
     value >= 75
       ? "bg-green-500"
@@ -55,6 +57,7 @@ function ProgressBar({ value, className }: { value: number; className?: string }
 }
 
 function ProgressRing({ value, size = 80 }: { value: number; size?: number }) {
+  useModuleLocale();
   const strokeWidth = 6;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -103,6 +106,7 @@ interface GoalFull extends Goal {
 }
 
 export function MyGoalDetailPage() {
+  useModuleLocale();
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -131,7 +135,7 @@ export function MyGoalDetailPage() {
       setCheckInKrId("");
       setCheckInValue("");
     },
-    onError: () => toast.error("Unable to save your check-in. Please try again."),
+    onError: () => toast.error(tr("Unable to save your check-in. Please try again.")),
   });
 
   if (isLoading) {
@@ -145,10 +149,8 @@ export function MyGoalDetailPage() {
   if (error || !goal) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-        <p className="text-sm text-red-600">Failed to load goal.</p>
-        <Link to="/my/goals" className="mt-2 text-sm text-brand-600 hover:underline">
-          Back to My Goals
-        </Link>
+        <p className="text-sm text-red-600">{tr("Failed to load goal.")}</p>
+        <Link to="/my/goals" className="mt-2 text-sm text-brand-600 hover:underline">{tr("Back to My Goals")}</Link>
       </div>
     );
   }
@@ -181,11 +183,11 @@ export function MyGoalDetailPage() {
             <div className="flex items-center gap-6">
               <ProgressRing value={goal.progress} />
               <div className="flex-1">
-                <h2 className="text-sm font-semibold text-gray-900">Overall Progress</h2>
+                <h2 className="text-sm font-semibold text-gray-900">{tr("Overall Progress")}</h2>
                 <ProgressBar value={goal.progress} className="mt-2" />
                 <div className="mt-2 flex gap-4 text-xs text-gray-500">
-                  {goal.start_date && <span>Started: {formatDate(goal.start_date)}</span>}
-                  {goal.due_date && <span>Due: {formatDate(goal.due_date)}</span>}
+                  {goal.start_date && <span>{tr("Started:")}{" "}{formatDate(goal.start_date)}</span>}
+                  {goal.due_date && <span>{tr("Due:")}{" "}{formatDate(goal.due_date)}</span>}
                 </div>
               </div>
             </div>
@@ -194,13 +196,13 @@ export function MyGoalDetailPage() {
           {/* Key Results */}
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Key Results</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Key Results")}</h2>
             </div>
 
             {goal.key_results.length === 0 && (
               <div className="p-8 text-center">
                 <Target className="mx-auto h-8 w-8 text-gray-300" />
-                <p className="mt-2 text-sm text-gray-500">No key results defined.</p>
+                <p className="mt-2 text-sm text-gray-500">{tr("No key results defined.")}</p>
               </div>
             )}
 
@@ -228,7 +230,7 @@ export function MyGoalDetailPage() {
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-xs text-gray-400">
                       <span className="capitalize">{kr.metric_type}</span>
-                      {kr.weight > 1 && <span>Weight: {kr.weight}</span>}
+                      {kr.weight > 1 && <span>{tr("Weight:")}{" "}{kr.weight}</span>}
                     </div>
                   </div>
                 );
@@ -242,24 +244,20 @@ export function MyGoalDetailPage() {
           {/* Check-in Form */}
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Check In</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Check In")}</h2>
               {!showCheckIn && goal.status !== "completed" && goal.status !== "cancelled" && (
                 <button
                   onClick={() => setShowCheckIn(true)}
                   className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  New
-                </button>
+                  <Plus className="h-3.5 w-3.5" />{tr("New")}</button>
               )}
             </div>
 
             {showCheckIn && (
               <div className="px-5 py-4 space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
-                    Overall Progress (0-100)
-                  </label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Overall Progress (0-100)")}</label>
                   <input
                     type="number"
                     min={0}
@@ -272,15 +270,13 @@ export function MyGoalDetailPage() {
 
                 {goal.key_results.length > 0 && (
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">
-                      Update Key Result (optional)
-                    </label>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Update Key Result (optional)")}</label>
                     <select
                       value={checkInKrId}
                       onChange={(e) => setCheckInKrId(e.target.value)}
                       className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     >
-                      <option value="">None</option>
+                      <option value="">{tr("None")}</option>
                       {goal.key_results.map((kr) => (
                         <option key={kr.id} value={kr.id}>
                           {kr.title}
@@ -290,7 +286,7 @@ export function MyGoalDetailPage() {
                     {checkInKrId && (
                       <input
                         type="number"
-                        placeholder="New value"
+                        placeholder={tr("New value")}
                         value={checkInValue}
                         onChange={(e) => setCheckInValue(e.target.value)}
                         className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -300,14 +296,12 @@ export function MyGoalDetailPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
-                    Notes
-                  </label>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Notes")}</label>
                   <textarea
                     value={checkInNotes}
                     onChange={(e) => setCheckInNotes(e.target.value)}
                     rows={3}
-                    placeholder="What have you accomplished?"
+                    placeholder={tr("What have you accomplished?")}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   />
                 </div>
@@ -327,14 +321,12 @@ export function MyGoalDetailPage() {
                     disabled={!checkInProgress || (Boolean(checkInKrId) && !checkInValue.trim()) || checkInMutation.isPending}
                     className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                   >
-                    {checkInMutation.isPending ? "Saving..." : "Submit Check-in"}
+                    {checkInMutation.isPending ? tr("Saving...") : tr("Submit Check-in")}
                   </button>
                   <button
                     onClick={() => setShowCheckIn(false)}
                     className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                  >
-                    Cancel
-                  </button>
+                  >{tr("Cancel")}</button>
                 </div>
               </div>
             )}
@@ -342,10 +334,10 @@ export function MyGoalDetailPage() {
             {!showCheckIn && (
               <div className="px-5 py-4 text-center text-xs text-gray-400">
                 {goal.status === "completed"
-                  ? "Goal completed."
+                  ? tr("Goal completed.")
                   : goal.status === "cancelled"
-                    ? "Goal cancelled."
-                    : "Click \"New\" to log a check-in."}
+                    ? tr("Goal cancelled.")
+                    : tr("Click \"New\" to log a check-in.")}
               </div>
             )}
           </div>
@@ -353,13 +345,13 @@ export function MyGoalDetailPage() {
           {/* Check-in History */}
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">Check-in History</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Check-in History")}</h2>
             </div>
 
             {goal.check_ins.length === 0 && (
               <div className="p-8 text-center">
                 <MessageSquare className="mx-auto h-8 w-8 text-gray-300" />
-                <p className="mt-2 text-sm text-gray-500">No check-ins yet.</p>
+                <p className="mt-2 text-sm text-gray-500">{tr("No check-ins yet.")}</p>
               </div>
             )}
 

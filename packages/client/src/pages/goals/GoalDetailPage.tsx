@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,11 +30,11 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  not_started: "Not Started",
-  in_progress: "In Progress",
-  at_risk: "At Risk",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  get not_started() { return tr("Not Started"); },
+  get in_progress() { return tr("In Progress"); },
+  get at_risk() { return tr("At Risk"); },
+  get completed() { return tr("Completed"); },
+  get cancelled() { return tr("Cancelled"); },
 };
 
 const PRIORITY_COLORS: Record<string, string> = {
@@ -44,6 +45,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 function ProgressBar({ value, className }: { value: number; className?: string }) {
+  useModuleLocale();
   const color =
     value >= 75
       ? "bg-green-500"
@@ -69,6 +71,7 @@ interface GoalFull extends Goal {
 }
 
 export function GoalDetailPage() {
+  useModuleLocale();
   const confirm = useConfirm();
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
@@ -188,14 +191,14 @@ export function GoalDetailPage() {
       setEditingKrId(null);
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update key result"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update key result"))),
   });
 
   const deleteKRMutation = useMutation({
     mutationFn: (krId: string) => apiDelete(`/goals/${id}/key-results/${krId}`),
     onSuccess: () => invalidateGoalQueries(queryClient),
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to delete key result"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to delete key result"))),
   });
 
   const checkInMutation = useMutation({
@@ -209,7 +212,7 @@ export function GoalDetailPage() {
       setCiCurrentValue("");
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to save check-in"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to save check-in"))),
   });
 
   const editGoalMutation = useMutation({
@@ -217,23 +220,23 @@ export function GoalDetailPage() {
     onSuccess: async () => {
       await invalidateGoalQueries(queryClient);
       setShowEditGoal(false);
-      toast.success("Goal updated");
+      toast.success(tr("Goal updated"));
     },
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update goal"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update goal"))),
   });
 
   const updateStatusMutation = useMutation({
     mutationFn: (status: string) => apiPut(`/goals/${id}`, { status }),
     onSuccess: () => invalidateGoalQueries(queryClient),
     onError: (err: any) =>
-      toast.error(err.response?.data?.error?.message || "Failed to update status"),
+      toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to update status"))),
   });
 
   function submitEditGoal(e: React.FormEvent) {
     e.preventDefault();
     if (!editTitle.trim()) {
-      toast.error("Title is required");
+      toast.error(tr("Title is required"));
       return;
     }
     editGoalMutation.mutate({
@@ -250,7 +253,7 @@ export function GoalDetailPage() {
   function submitEditKR() {
     if (!editingKrId) return;
     if (!ekrTitle.trim() || !ekrTarget) {
-      toast.error("Title and target value are required");
+      toast.error(tr("Title and target value are required"));
       return;
     }
     editKRMutation.mutate({
@@ -268,9 +271,9 @@ export function GoalDetailPage() {
   async function confirmDeleteKR(krId: string, krName: string) {
     if (
       await confirm({
-        title: "Delete key result?",
-        message: `Delete key result "${krName}"? This cannot be undone.`,
-        confirmLabel: "Delete",
+        title: tr("Delete key result?"),
+        message: tr("Delete key result \"{{value0}}\"? This cannot be undone.", {value0: krName}),
+        confirmLabel: tr("Delete"),
         variant: "danger",
       })
     ) {
@@ -282,9 +285,9 @@ export function GoalDetailPage() {
     if (value === "cancelled") {
       if (
         !(await confirm({
-          title: "Cancel goal?",
-          message: "Cancel this goal? It will be archived and hidden from lists.",
-          confirmLabel: "Cancel goal",
+          title: tr("Cancel goal?"),
+          message: tr("Cancel this goal? It will be archived and hidden from lists."),
+          confirmLabel: tr("Cancel goal"),
           variant: "danger",
         }))
       ) {
@@ -301,7 +304,7 @@ export function GoalDetailPage() {
     };
     if (ciKrId) {
       if (ciCurrentValue === "") {
-        toast.error("Enter the key result's current value");
+        toast.error(tr("Enter the key result's current value"));
         return;
       }
       body.key_result_id = ciKrId;
@@ -321,10 +324,8 @@ export function GoalDetailPage() {
   if (error || !goal) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-        <p className="text-sm text-red-600">Failed to load goal.</p>
-        <Link to="/goals" className="mt-2 text-sm text-brand-600 hover:underline">
-          Back to Goals
-        </Link>
+        <p className="text-sm text-red-600">{tr("Failed to load goal.")}</p>
+        <Link to="/goals" className="mt-2 text-sm text-brand-600 hover:underline">{tr("Back to Goals")}</Link>
       </div>
     );
   }
@@ -348,8 +349,7 @@ export function GoalDetailPage() {
                 PRIORITY_COLORS[goal.priority] ?? "text-gray-500",
               )}
             >
-              {goal.priority} priority
-            </span>
+              {tr("{{name}} priority", {name: enumLabel(goal.priority)})}</span>
           </div>
           {goal.description && (
             <p className="mt-1 text-sm text-gray-500">{goal.description}</p>
@@ -360,20 +360,18 @@ export function GoalDetailPage() {
             onClick={openEditGoal}
             className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            <Pencil className="h-3.5 w-3.5" />
-            Edit
-          </button>
+            <Pencil className="h-3.5 w-3.5" />{tr("Edit")}</button>
           {goal.status !== "completed" && goal.status !== "cancelled" && (
             <select
               value={goal.status}
               onChange={(e) => handleStatusChange(e.target.value)}
               className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
             >
-              <option value="not_started">Not Started</option>
-              <option value="in_progress">In Progress</option>
-              <option value="at_risk">At Risk</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="not_started">{tr("Not Started")}</option>
+              <option value="in_progress">{tr("In Progress")}</option>
+              <option value="at_risk">{tr("At Risk")}</option>
+              <option value="completed">{tr("Completed")}</option>
+              <option value="cancelled">{tr("Cancelled")}</option>
             </select>
           )}
         </div>
@@ -385,9 +383,9 @@ export function GoalDetailPage() {
           onSubmit={submitEditGoal}
           className="mb-6 rounded-lg border border-gray-200 bg-white p-5 space-y-4"
         >
-          <h2 className="text-sm font-semibold text-gray-900">Edit Goal</h2>
+          <h2 className="text-sm font-semibold text-gray-900">{tr("Edit Goal")}</h2>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Title</label>
+            <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Title")}</label>
             <input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
@@ -396,7 +394,7 @@ export function GoalDetailPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Description</label>
+            <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Description")}</label>
             <textarea
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
@@ -406,33 +404,33 @@ export function GoalDetailPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Category</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Category")}</label>
               <select
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value)}
                 className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="individual">Individual</option>
-                <option value="team">Team</option>
-                <option value="department">Department</option>
-                <option value="company">Company</option>
+                <option value="individual">{tr("Individual")}</option>
+                <option value="team">{tr("Team")}</option>
+                <option value="department">{tr("Department")}</option>
+                <option value="company">{tr("Company")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Priority</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Priority")}</label>
               <select
                 value={editPriority}
                 onChange={(e) => setEditPriority(e.target.value)}
                 className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="critical">Critical</option>
+                <option value="low">{tr("Low")}</option>
+                <option value="medium">{tr("Medium")}</option>
+                <option value="high">{tr("High")}</option>
+                <option value="critical">{tr("Critical")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Start Date</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Start Date")}</label>
               <input
                 type="date"
                 value={editStartDate}
@@ -441,7 +439,7 @@ export function GoalDetailPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Due Date</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Due Date")}</label>
               <input
                 type="date"
                 value={editDueDate}
@@ -451,13 +449,13 @@ export function GoalDetailPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-gray-500 mb-1">Parent Goal</label>
+              <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Parent Goal")}</label>
               <select
                 value={editParentId}
                 onChange={(e) => setEditParentId(e.target.value)}
                 className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
-                <option value="">— None (top-level goal) —</option>
+                <option value="">{tr("— None (top-level goal) —")}</option>
                 {parentOptions.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.title}
@@ -472,15 +470,13 @@ export function GoalDetailPage() {
               disabled={editGoalMutation.isPending}
               className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
-              {editGoalMutation.isPending ? "Saving..." : "Save Changes"}
+              {editGoalMutation.isPending ? tr("Saving...") : tr("Save Changes")}
             </button>
             <button
               type="button"
               onClick={() => setShowEditGoal(false)}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
+            >{tr("Cancel")}</button>
           </div>
         </form>
       )}
@@ -490,17 +486,17 @@ export function GoalDetailPage() {
         <div className="flex items-center gap-4">
           <div className="flex-1">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700">Progress</span>
+              <span className="text-sm font-medium text-gray-700">{tr("Progress")}</span>
               <span className="text-lg font-bold text-gray-900">{goal.progress}%</span>
             </div>
             <ProgressBar value={goal.progress} />
           </div>
         </div>
         <div className="mt-3 flex gap-6 text-xs text-gray-500">
-          <span className="capitalize">Category: {goal.category}</span>
-          {goal.start_date && <span>Started: {formatDate(goal.start_date)}</span>}
-          {goal.due_date && <span>Due: {formatDate(goal.due_date)}</span>}
-          {goal.completed_at && <span>Completed: {formatDate(goal.completed_at)}</span>}
+          <span className="capitalize">{tr("Category:")}{" "}{enumLabel(goal.category)}</span>
+          {goal.start_date && <span>{tr("Started:")}{" "}{formatDate(goal.start_date)}</span>}
+          {goal.due_date && <span>{tr("Due:")}{" "}{formatDate(goal.due_date)}</span>}
+          {goal.completed_at && <span>{tr("Completed:")}{" "}{formatDate(goal.completed_at)}</span>}
         </div>
       </div>
 
@@ -509,24 +505,19 @@ export function GoalDetailPage() {
         <div className="lg:col-span-2">
           <div className="rounded-lg border border-gray-200 bg-white">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-              <h2 className="text-sm font-semibold text-gray-900">
-                Key Results ({goal.key_results.length})
+              <h2 className="text-sm font-semibold text-gray-900">{tr("Key Results (")}{goal.key_results.length})
               </h2>
               <button
                 onClick={() => setShowAddKR(true)}
                 className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </button>
+                <Plus className="h-3.5 w-3.5" />{tr("Add")}</button>
             </div>
 
             {goal.key_results.length === 0 && !showAddKR && (
               <div className="p-8 text-center">
                 <Target className="mx-auto h-8 w-8 text-gray-300" />
-                <p className="mt-2 text-sm text-gray-500">
-                  No key results yet. Add measurable outcomes to track progress.
-                </p>
+                <p className="mt-2 text-sm text-gray-500">{tr("No key results yet. Add measurable outcomes to track progress.")}</p>
               </div>
             )}
 
@@ -542,7 +533,7 @@ export function GoalDetailPage() {
                     <div key={kr.id} className="px-5 py-4 bg-gray-50 space-y-3">
                       <input
                         type="text"
-                        placeholder="Key result title"
+                        placeholder={tr("Key result title")}
                         value={ekrTitle}
                         onChange={(e) => setEkrTitle(e.target.value)}
                         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -550,28 +541,28 @@ export function GoalDetailPage() {
                       <div className="flex flex-wrap gap-3">
                         <input
                           type="number"
-                          placeholder="Current"
+                          placeholder={tr("Current")}
                           value={ekrCurrent}
                           onChange={(e) => setEkrCurrent(e.target.value)}
                           className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                         />
                         <input
                           type="number"
-                          placeholder="Target"
+                          placeholder={tr("Target")}
                           value={ekrTarget}
                           onChange={(e) => setEkrTarget(e.target.value)}
                           className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                         />
                         <input
                           type="text"
-                          placeholder="Unit"
+                          placeholder={tr("Unit")}
                           value={ekrUnit}
                           onChange={(e) => setEkrUnit(e.target.value)}
                           className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                         />
                         <input
                           type="number"
-                          placeholder="Weight"
+                          placeholder={tr("Weight")}
                           value={ekrWeight}
                           onChange={(e) => setEkrWeight(e.target.value)}
                           className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -583,14 +574,12 @@ export function GoalDetailPage() {
                           disabled={editKRMutation.isPending}
                           className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                         >
-                          {editKRMutation.isPending ? "Saving..." : "Save"}
+                          {editKRMutation.isPending ? tr("Saving...") : tr("Save")}
                         </button>
                         <button
                           onClick={() => setEditingKrId(null)}
                           className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        >
-                          Cancel
-                        </button>
+                        >{tr("Cancel")}</button>
                       </div>
                     </div>
                   );
@@ -608,14 +597,14 @@ export function GoalDetailPage() {
                         <button
                           onClick={() => openEditKR(kr)}
                           className="text-gray-300 hover:text-brand-600"
-                          title="Edit key result"
+                          title={tr("Edit key result")}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => confirmDeleteKR(kr.id, kr.title)}
                           className="text-gray-300 hover:text-red-500"
-                          title="Delete key result"
+                          title={tr("Delete key result")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -629,7 +618,7 @@ export function GoalDetailPage() {
                     </div>
                     <div className="mt-1 text-xs text-gray-400">
                       <span className="capitalize">{kr.metric_type}</span>
-                      {kr.weight > 1 && <span className="ml-2">Weight: {kr.weight}</span>}
+                      {kr.weight > 1 && <span className="ml-2">{tr("Weight:")}{" "}{kr.weight}</span>}
                     </div>
                   </div>
                 );
@@ -641,7 +630,7 @@ export function GoalDetailPage() {
                 <div className="space-y-3">
                   <input
                     type="text"
-                    placeholder="Key result title"
+                    placeholder={tr("Key result title")}
                     value={krTitle}
                     onChange={(e) => setKrTitle(e.target.value)}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -649,21 +638,21 @@ export function GoalDetailPage() {
                   <div className="flex gap-3">
                     <input
                       type="number"
-                      placeholder="Target value"
+                      placeholder={tr("Target value")}
                       value={krTarget}
                       onChange={(e) => setKrTarget(e.target.value)}
                       className="w-32 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     />
                     <input
                       type="text"
-                      placeholder="Unit (optional)"
+                      placeholder={tr("Unit (optional)")}
                       value={krUnit}
                       onChange={(e) => setKrUnit(e.target.value)}
                       className="w-32 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     />
                     <input
                       type="number"
-                      placeholder="Weight"
+                      placeholder={tr("Weight")}
                       value={krWeight}
                       onChange={(e) => setKrWeight(e.target.value)}
                       className="w-20 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -682,14 +671,12 @@ export function GoalDetailPage() {
                       disabled={!krTitle.trim() || !krTarget || addKRMutation.isPending}
                       className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                     >
-                      {addKRMutation.isPending ? "Adding..." : "Add Key Result"}
+                      {addKRMutation.isPending ? tr("Adding...") : tr("Add Key Result")}
                     </button>
                     <button
                       onClick={() => setShowAddKR(false)}
                       className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
+                    >{tr("Cancel")}</button>
                   </div>
                 </div>
               </div>
@@ -707,9 +694,7 @@ export function GoalDetailPage() {
                   onClick={() => setShowCheckIn(true)}
                   className="inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  New
-                </button>
+                  <Plus className="h-3.5 w-3.5" />{tr("New")}</button>
               )}
             </div>
 
@@ -717,9 +702,7 @@ export function GoalDetailPage() {
               <div className="border-b border-gray-200 px-5 py-4 bg-gray-50">
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">
-                      Progress (0-100)
-                    </label>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Progress (0-100)")}</label>
                     <input
                       type="number"
                       min={0}
@@ -732,9 +715,7 @@ export function GoalDetailPage() {
 
                   {goal.key_results.length > 0 && (
                     <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1">
-                        Update Key Result (optional)
-                      </label>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">{tr("Update Key Result (optional)")}</label>
                       <div className="flex gap-2">
                         <select
                           value={ciKrId}
@@ -745,7 +726,7 @@ export function GoalDetailPage() {
                           }}
                           className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                         >
-                          <option value="">— No key result —</option>
+                          <option value="">{tr("— No key result —")}</option>
                           {goal.key_results.map((kr) => (
                             <option key={kr.id} value={kr.id}>
                               {kr.title}
@@ -755,7 +736,7 @@ export function GoalDetailPage() {
                         {ciKrId && (
                           <input
                             type="number"
-                            placeholder="Current value"
+                            placeholder={tr("Current value")}
                             value={ciCurrentValue}
                             onChange={(e) => setCiCurrentValue(e.target.value)}
                             className="w-32 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -766,7 +747,7 @@ export function GoalDetailPage() {
                   )}
 
                   <textarea
-                    placeholder="Notes (optional)"
+                    placeholder={tr("Notes (optional)")}
                     value={ciNotes}
                     onChange={(e) => setCiNotes(e.target.value)}
                     rows={3}
@@ -778,14 +759,12 @@ export function GoalDetailPage() {
                       disabled={!ciProgress || checkInMutation.isPending}
                       className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                     >
-                      {checkInMutation.isPending ? "Saving..." : "Submit"}
+                      {checkInMutation.isPending ? tr("Saving...") : tr("Submit")}
                     </button>
                     <button
                       onClick={() => setShowCheckIn(false)}
                       className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
+                    >{tr("Cancel")}</button>
                   </div>
                 </div>
               </div>
@@ -794,7 +773,7 @@ export function GoalDetailPage() {
             {goal.check_ins.length === 0 && !showCheckIn && (
               <div className="p-8 text-center">
                 <MessageSquare className="mx-auto h-8 w-8 text-gray-300" />
-                <p className="mt-2 text-sm text-gray-500">No check-ins yet.</p>
+                <p className="mt-2 text-sm text-gray-500">{tr("No check-ins yet.")}</p>
               </div>
             )}
 
@@ -826,7 +805,7 @@ export function GoalDetailPage() {
                   }}
                   className="text-xs font-medium text-brand-600 hover:text-brand-700"
                 >
-                  {showHistory ? "Hide full history" : "View full history"}
+                  {showHistory ? tr("Hide full history") : tr("View full history")}
                 </button>
               </div>
             )}
@@ -836,7 +815,7 @@ export function GoalDetailPage() {
           {showHistory && (
             <div className="mt-4 rounded-lg border border-gray-200 bg-white">
               <div className="border-b border-gray-200 px-5 py-3">
-                <h2 className="text-sm font-semibold text-gray-900">Check-in History</h2>
+                <h2 className="text-sm font-semibold text-gray-900">{tr("Check-in History")}</h2>
               </div>
               {historyLoading && (
                 <div className="p-6 text-center">
@@ -844,7 +823,7 @@ export function GoalDetailPage() {
                 </div>
               )}
               {!historyLoading && historyCheckIns.length === 0 && (
-                <div className="p-6 text-center text-sm text-gray-500">No check-ins yet.</div>
+                <div className="p-6 text-center text-sm text-gray-500">{tr("No check-ins yet.")}</div>
               )}
               <ol className="relative divide-y divide-gray-100">
                 {historyCheckIns.map((ci) => (

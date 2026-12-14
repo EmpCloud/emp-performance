@@ -13,6 +13,7 @@
     "packages/*"
   ],
   "scripts": {
+    "check:localization": "node scripts/check-localization.cjs",
     "dev": "concurrently \"pnpm run dev:server\" \"pnpm run dev:client\"",
     "dev:server": "pnpm --filter @emp-performance/server dev",
     "dev:client": "pnpm --filter @emp-performance/client dev",

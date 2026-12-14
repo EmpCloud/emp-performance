@@ -1,3 +1,4 @@
+import { localizedError, tr, useModuleLocale, enumLabel } from "@/lib/module-translations";
 import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -41,6 +42,7 @@ interface MeetingDetail {
 }
 
 export function MyOneOnOneDetailPage() {
+  useModuleLocale();
   const user = useAuthStore((state) => state.user);
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
@@ -58,24 +60,24 @@ export function MyOneOnOneDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["meetings", id] });
       setNewItemTitle("");
-      toast.success("Agenda item added");
+      toast.success(tr("Agenda item added"));
     },
-    onError: (err: any) => toast.error(err.response?.data?.error?.message || "Failed to add item"),
+    onError: (err: any) => toast.error(localizedError(err.response?.data?.error?.message, tr("Failed to add item"))),
   });
 
   const completeItemMutation = useMutation({
     mutationFn: (itemId: string) => apiPost(`/meetings/agenda/${itemId}/complete`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["meetings", id] }),
-    onError: () => toast.error("Unable to update the agenda item. Please try again."),
+    onError: () => toast.error(tr("Unable to update the agenda item. Please try again.")),
   });
 
   const saveNotesMutation = useMutation({
     mutationFn: (meeting_notes: string) => apiPut(`/meetings/${id}`, { meeting_notes }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["meetings", id] });
-      toast.success("Notes saved");
+      toast.success(tr("Notes saved"));
     },
-    onError: () => toast.error("Unable to save meeting notes. Please try again."),
+    onError: () => toast.error(tr("Unable to save meeting notes. Please try again.")),
   });
 
   const meeting = data?.data;
@@ -93,18 +95,16 @@ export function MyOneOnOneDetailPage() {
 
   if (isError && !(isAxiosError(error) && error.response?.status === 404)) {
     return <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-6 text-red-700">
-      <p>Unable to load meeting.</p>
-      <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">Retry meeting</button>
+      <p>{tr("Unable to load meeting.")}</p>
+      <button disabled={isFetching} onClick={() => { void refetch(); }} className="mt-2 underline disabled:opacity-50">{tr("Retry meeting")}</button>
     </div>;
   }
 
   if (!meeting) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Meeting not found.</p>
-        <Link to="/my/one-on-ones" className="mt-2 text-brand-600 underline">
-          Back to meetings
-        </Link>
+        <p className="text-gray-500">{tr("Meeting not found.")}</p>
+        <Link to="/my/one-on-ones" className="mt-2 text-brand-600 underline">{tr("Back to meetings")}</Link>
       </div>
     );
   }
@@ -122,15 +122,14 @@ export function MyOneOnOneDetailPage() {
         <div className="flex-1">
           <h1 className="text-2xl font-bold text-gray-900">{meeting.title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-4 text-sm text-gray-500">
-            <span>with {meeting.manager_name ?? `#${meeting.manager_id}`}</span>
+            <span>{tr("with")}{" "}{meeting.manager_name ?? `#${meeting.manager_id}`}</span>
             <span className="flex items-center gap-1">
               <Calendar className="h-4 w-4" />
               {formatDate(meeting.scheduled_at)}
             </span>
             <span className="flex items-center gap-1">
               <Clock className="h-4 w-4" />
-              {meeting.duration_minutes} min
-            </span>
+              {tr("{{count, number}} min", {count:meeting.duration_minutes})}</span>
           </div>
         </div>
         <span
@@ -138,14 +137,14 @@ export function MyOneOnOneDetailPage() {
             isCompleted ? "bg-green-50 text-green-700" : "bg-blue-50 text-blue-700"
           }`}
         >
-          {meeting.status}
+          {enumLabel(meeting.status)}
         </span>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Agenda */}
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">Agenda</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Agenda")}</h2>
           <div className="mt-4 space-y-2">
             {(meeting.agendaItems || []).map((item) => (
               <div
@@ -156,7 +155,7 @@ export function MyOneOnOneDetailPage() {
                   onClick={() => {
                     if (!item.is_discussed && !isCompleted) completeItemMutation.mutate(item.id);
                   }}
-                  aria-label={item.is_discussed ? "Agenda item discussed" : "Mark agenda item discussed"}
+                  aria-label={item.is_discussed ? tr("Agenda item discussed") : tr("Mark agenda item discussed")}
                   disabled={item.is_discussed || isCompleted || completeItemMutation.isPending}
                   className="mt-0.5 flex-shrink-0"
                 >
@@ -182,7 +181,7 @@ export function MyOneOnOneDetailPage() {
             ))}
 
             {meeting.agendaItems?.length === 0 && (
-              <p className="text-sm text-gray-400 italic">No agenda items yet.</p>
+              <p className="text-sm text-gray-400 italic">{tr("No agenda items yet.")}</p>
             )}
           </div>
 
@@ -197,7 +196,7 @@ export function MyOneOnOneDetailPage() {
               <input
                 value={newItemTitle}
                 onChange={(e) => setNewItemTitle(e.target.value)}
-                placeholder="Add agenda item..."
+                placeholder={tr("Add agenda item...")}
                 className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
               <button
@@ -213,14 +212,14 @@ export function MyOneOnOneDetailPage() {
 
         {/* Notes */}
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">Notes</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{tr("Notes")}</h2>
           <textarea
             value={currentNotes}
             onChange={(e) => setNotes(e.target.value)}
             disabled={isCompleted || !canEditNotes}
             rows={12}
             className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-gray-50"
-            placeholder="Meeting notes..."
+            placeholder={tr("Meeting notes...")}
           />
           {!isCompleted && canEditNotes && (
             <button
@@ -229,7 +228,7 @@ export function MyOneOnOneDetailPage() {
               className="mt-3 flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {saveNotesMutation.isPending ? "Saving..." : "Save Notes"}
+              {saveNotesMutation.isPending ? tr("Saving...") : tr("Save Notes")}
             </button>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { tr, useModuleLocale } from "@/lib/module-translations";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { DeleteRecordButton } from "@/components/DeleteRecordButton";
 import { useAuthStore } from "@/lib/auth-store";
 
 export function FrameworkListPage() {
+  useModuleLocale();
   const role = useAuthStore((state) => state.user?.role);
   const { t } = useTranslation();
   const sortOptions = [
@@ -169,7 +171,7 @@ export function FrameworkListPage() {
                 </StatusBadge>
               </div>
             </Link>
-            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && <div className="absolute right-2 top-2"><DeleteRecordButton url={`/competencies/${fw.id}`} queryKey="frameworks" name={fw.name} message="Delete this framework? Its competencies will be hidden and historical review ratings preserved." /></div>}
+            {(role === "super_admin" || role === "org_admin" || role === "hr_admin") && <div className="absolute right-2 top-2"><DeleteRecordButton url={`/competencies/${fw.id}`} queryKey="frameworks" name={fw.name} message={tr("Delete this framework? Its competencies will be hidden and historical review ratings preserved.")} /></div>}
             </div>
           ))}
         </div>
