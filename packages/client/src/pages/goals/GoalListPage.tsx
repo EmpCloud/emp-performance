@@ -1,312 +1,50 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import {
-  Target,
-  Plus,
-  Filter,
-  ChevronDown,
-  ChevronRight,
-  Search,
-} from "lucide-react";
-import { apiGet, apiDelete } from "@/api/client";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Pagination } from "@/components/Pagination";
-import { EmptyState } from "@/components/EmptyState";
-import { cn, formatDate } from "@/lib/utils";
-import type {
-  Goal,
-  KeyResult,
-  PaginatedResponse,
-  GoalCategory,
-  GoalStatus,
-} from "@emp-performance/shared";
-
-const STATUS_COLORS: Record<string, string> = {
-  not_started: "bg-gray-100 text-gray-700",
-  in_progress: "bg-blue-100 text-blue-700",
-  at_risk: "bg-amber-100 text-amber-700",
-  completed: "bg-green-100 text-green-700",
-  cancelled: "bg-red-100 text-red-700",
-};
-
-interface GoalWithKRs extends Goal {
-  key_results?: KeyResult[];
+import {useEffect,useState} from "react";
+import {useTranslation} from "react-i18next";
+import {useQuery} from "@tanstack/react-query";
+import {Link,useSearchParams} from "react-router-dom";
+import {Target,Plus,Search,ChevronDown,ChevronRight,ArrowRight,CalendarDays,Loader2} from "lucide-react";
+import {apiGet} from "@/api/client";
+import {useAuthStore} from "@/lib/auth-store";
+import {formatDate} from "@/lib/utils";
+import type {Goal,KeyResult,PaginatedResponse} from "@emp-performance/shared";
+import "../self-service/my-goals.css";
+import "./all-goals.css";
+interface GoalWithKRs extends Goal {key_results?:KeyResult[];}
+const categories=["individual","team","department","company"];
+const statuses=["not_started","in_progress","at_risk","completed","cancelled"];
+const sorts=["created_at:desc","created_at:asc","title:asc","title:desc","progress:desc","progress:asc","due_date:asc","priority:desc"];
+const sortKeys=["newestFirst","oldestFirst","titleAsc","titleDesc","progressDesc","progressAsc","dueDateSoonest","priorityDesc"];
+const percent=(value:unknown)=>Number.isFinite(Number(value))?Math.max(0,Math.min(100,Number(value))):0;
+function Progress({value,label}:{value:number;label:string}){const safe=percent(value);return <div className="ag-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={safe}><span style={{width:`${safe}%`}}/></div>;}
+function GoalRow({goal,expanded,onToggle}:{goal:GoalWithKRs;expanded:boolean;onToggle:()=>void}){
+ const {t,i18n}=useTranslation();const user=useAuthStore(state=>state.user);
+ const detail=useQuery({queryKey:["goal-detail","all-goals",user?.empcloudOrgId,user?.empcloudUserId,goal.id],enabled:expanded && !goal.key_results,queryFn:async()=>{const result=await apiGet<GoalWithKRs>(`/goals/${goal.id}`);if(!result.success || !result.data)throw new Error("Details unavailable");return result.data;},retry:1});
+ const results=goal.key_results ?? detail.data?.key_results ?? [];
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const overdue=!!goal.due_date && !["completed","cancelled"].includes(goal.status) && goal.due_date.slice(0,10)<today;
+ return <article className="ag-row" data-status={goal.status}>
+  <div className="ag-row-main"><button className="goal-expand" aria-label={t("myGoals.toggleResults",{title:goal.title})} aria-expanded={expanded} aria-controls={`all-goal-results-${goal.id}`} onClick={onToggle}>{expanded?<ChevronDown size={16} aria-hidden="true"/>:<ChevronRight size={16} aria-hidden="true"/>}</button><div className="ag-content"><div className="ag-title"><Link to={`/goals/${goal.id}`}>{goal.title}</Link><span className={`ag-status ${goal.status}`}>{t(`goalAlignment.status.${goal.status}`,{defaultValue:goal.status})}</span><span className="ag-category">{t(`goalAlignment.category.${goal.category}`,{defaultValue:goal.category})}</span></div>{goal.description && <p className="ag-description">{goal.description}</p>}<div className="ag-progress"><Progress value={goal.progress} label={goal.title}/><span>{new Intl.NumberFormat(i18n.resolvedLanguage,{maximumFractionDigits:1}).format(percent(goal.progress))}%</span>{goal.due_date && <span className={`ag-due ${overdue?"overdue":""}`}><CalendarDays size={14} aria-hidden="true"/><time dateTime={goal.due_date}>{t("goalList.dueDate",{date:formatDate(goal.due_date,i18n.resolvedLanguage)})}</time>{overdue && <span className="goal-overdue-label">{t("myGoals.overdue")}</span>}</span>}</div></div><Link className="goal-view-link" to={`/goals/${goal.id}`} aria-label={t("allGoalsUI.view",{title:goal.title})}><ArrowRight size={17} aria-hidden="true"/></Link></div>
+  {expanded && <section className="ag-results" id={`all-goal-results-${goal.id}`} aria-label={t("goalList.keyResults")}><h3>{t("goalList.keyResults")}</h3>{detail.isPending && !goal.key_results?<p role="status">{t("common.loading")}</p>:detail.isError?<div role="alert"><p>{t("allGoalsUI.detailsError")}</p><button type="button" disabled={detail.isFetching} onClick={()=>void detail.refetch()}>{t("myReviews.retry")}</button></div>:!results.length?<p>{t("allGoalsUI.noResults")}</p>:results.map(result=><div className="ag-key-result" key={result.id}><div><strong>{result.title}</strong><Progress value={Number(result.target_value)>0?Number(result.current_value)/Number(result.target_value)*100:0} label={result.title}/></div><span>{new Intl.NumberFormat(i18n.resolvedLanguage).format(Number(result.current_value))} / {new Intl.NumberFormat(i18n.resolvedLanguage).format(Number(result.target_value))}{result.unit?` ${result.unit}`:""}</span></div>)}</section>}
+ </article>;
 }
-
-function ProgressBar({ value, className }: { value: number; className?: string }) {
-  const color =
-    value >= 75
-      ? "bg-green-500"
-      : value >= 40
-        ? "bg-blue-500"
-        : value > 0
-          ? "bg-amber-500"
-          : "bg-gray-300";
-
-  return (
-    <div className={cn("h-2 w-full rounded-full bg-gray-200", className)}>
-      <div
-        className={cn("h-2 rounded-full transition-all", color)}
-        style={{ width: `${Math.min(100, value)}%` }}
-      />
-    </div>
-  );
-}
-
-function GoalCard({ goal, expanded, onToggle }: { goal: GoalWithKRs; expanded: boolean; onToggle: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 hover:shadow-sm transition-shadow">
-      <div className="flex items-start gap-3">
-        <button
-          onClick={onToggle}
-          className="mt-1 shrink-0 text-gray-400 hover:text-gray-600"
-        >
-          {expanded ? (
-            <ChevronDown className="h-4 w-4" />
-          ) : (
-            <ChevronRight className="h-4 w-4" />
-          )}
-        </button>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link
-              to={`/goals/${goal.id}`}
-              className="text-sm font-semibold text-gray-900 hover:text-brand-600 truncate"
-            >
-              {goal.title}
-            </Link>
-            <StatusBadge colorClass={STATUS_COLORS[goal.status] ?? "bg-gray-100 text-gray-700"}>
-              {t(`goalAlignment.status.${goal.status}`, { defaultValue: goal.status })}
-            </StatusBadge>
-            <span className="text-xs text-gray-500">
-              {t(`goalAlignment.category.${goal.category}`, { defaultValue: goal.category })}
-            </span>
-          </div>
-
-          {goal.description && (
-            <p className="mt-1 text-xs text-gray-500 line-clamp-1">
-              {goal.description}
-            </p>
-          )}
-
-          <div className="mt-2 flex items-center gap-3">
-            <div className="flex-1 max-w-xs">
-              <ProgressBar value={goal.progress} />
-            </div>
-            <span className="text-xs font-medium text-gray-600">
-              {goal.progress}%
-            </span>
-            {goal.due_date && (
-              <span className="text-xs text-gray-400">
-                {t("goalList.dueDate", { date: formatDate(goal.due_date) })}
-              </span>
-            )}
-          </div>
-
-          {expanded && goal.key_results && goal.key_results.length > 0 && (
-            <div className="mt-3 space-y-2 border-t border-gray-100 pt-3">
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                {t("goalList.keyResults")}
-              </p>
-              {goal.key_results.map((kr) => {
-                const krProgress =
-                  kr.target_value > 0
-                    ? Math.min(100, Math.round((kr.current_value / kr.target_value) * 100))
-                    : 0;
-                return (
-                  <div key={kr.id} className="flex items-center gap-3">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-gray-700 truncate">{kr.title}</p>
-                      <ProgressBar value={krProgress} className="mt-1 h-1.5" />
-                    </div>
-                    <span className="shrink-0 text-xs text-gray-500">
-                      {kr.current_value}/{kr.target_value}
-                      {kr.unit ? ` ${kr.unit}` : ""}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function GoalListPage() {
-  const { t } = useTranslation();
-  const sortOptions = [
-    { value: "created_at:desc", label: t("goalList.sort.newestFirst") },
-    { value: "created_at:asc", label: t("goalList.sort.oldestFirst") },
-    { value: "title:asc", label: t("goalList.sort.titleAsc") },
-    { value: "title:desc", label: t("goalList.sort.titleDesc") },
-    { value: "progress:desc", label: t("goalList.sort.progressDesc") },
-    { value: "progress:asc", label: t("goalList.sort.progressAsc") },
-    { value: "due_date:asc", label: t("goalList.sort.dueDateSoonest") },
-    { value: "priority:desc", label: t("goalList.sort.priorityDesc") },
-  ];
-  const [page, setPage] = useState(1);
-  const [category, setCategory] = useState("");
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [sortValue, setSortValue] = useState("created_at:desc");
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-
-  const [sort, order] = sortValue.split(":") as [string, "asc" | "desc"];
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["goals", page, category, status, search, sortValue],
-    queryFn: () =>
-      apiGet<PaginatedResponse<GoalWithKRs>>("/goals", {
-        page,
-        perPage: 20,
-        sort,
-        order,
-        ...(category && { category }),
-        ...(status && { status }),
-        ...(search && { search }),
-      }),
-  });
-
-  const goals = data?.data?.data ?? [];
-  const pagination = data?.data;
-
-  const toggleExpand = (id: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t("goalList.title")}</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("goalList.subtitle")}
-          </p>
-        </div>
-        <Link
-          to="/goals/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          {t("goalList.createGoal")}
-        </Link>
-      </div>
-
-      {/* Filters */}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder={t("goalList.searchPlaceholder")}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-4 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-          />
-        </div>
-
-        <select
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          <option value="">{t("goalList.allCategories")}</option>
-          <option value="individual">{t("goalAlignment.category.individual")}</option>
-          <option value="team">{t("goalAlignment.category.team")}</option>
-          <option value="department">{t("goalAlignment.category.department")}</option>
-          <option value="company">{t("goalAlignment.category.company")}</option>
-        </select>
-
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          <option value="">{t("goalAlignment.allStatuses")}</option>
-          <option value="not_started">{t("goalAlignment.status.not_started")}</option>
-          <option value="in_progress">{t("goalAlignment.status.in_progress")}</option>
-          <option value="at_risk">{t("goalAlignment.status.at_risk")}</option>
-          <option value="completed">{t("goalAlignment.status.completed")}</option>
-          <option value="cancelled">{t("goalAlignment.status.cancelled")}</option>
-        </select>
-
-        <select
-          value={sortValue}
-          onChange={(e) => {
-            setSortValue(e.target.value);
-            setPage(1);
-          }}
-          className="ml-auto rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          {sortOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Goals List */}
-      <div className="mt-6 space-y-3">
-        {isLoading && (
-          <div className="rounded-lg border border-gray-200 bg-white p-12 text-center">
-            <p className="text-sm text-gray-500">{t("goalList.loading")}</p>
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-            <p className="text-sm text-red-600">{t("goalList.loadError")}</p>
-          </div>
-        )}
-
-        {!isLoading && goals.length === 0 && (
-          <EmptyState
-            icon={Target}
-            title={t("goalList.emptyTitle")}
-            className=""
-          />
-        )}
-
-        {goals.map((goal) => (
-          <GoalCard
-            key={goal.id}
-            goal={goal}
-            expanded={expandedIds.has(goal.id)}
-            onToggle={() => toggleExpand(goal.id)}
-          />
-        ))}
-      </div>
-
-      {/* Pagination */}
-      {pagination && (
-        <Pagination
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          total={pagination.total}
-          onPageChange={setPage}
-        />
-      )}
-    </div>
-  );
+export function GoalListPage(){
+ const {t}=useTranslation();const user=useAuthStore(state=>state.user);const [params,setParams]=useSearchParams();
+ const raw=Number(params.get("page") ?? 1);const page=Number.isSafeInteger(raw)&&raw>0?raw:1;
+ const category=categories.includes(params.get("category") ?? "")?params.get("category")!:"";const status=statuses.includes(params.get("status") ?? "")?params.get("status")!:"";
+ const search=params.get("search") ?? "";const sortValue=sorts.includes(params.get("sort") ?? "")?params.get("sort")!:sorts[0];const [sort,order]=sortValue.split(":");
+ const [input,setInput]=useState(search);const expanded=new Set(params.getAll("expanded"));
+ function update(key:string,value:string,replace=false){const next=new URLSearchParams(window.location.search);value?next.set(key,value):next.delete(key);if(key!=="page"){next.delete("page");next.delete("expanded");}setParams(next,{replace});}
+ useEffect(()=>setInput(search),[search]);useEffect(()=>{if(input.trim()===search)return;const timer=setTimeout(()=>update("search",input.trim(),true),300);return()=>clearTimeout(timer);},[input,search]);
+ const query=useQuery({queryKey:["goals",user?.empcloudOrgId,user?.empcloudUserId,page,category,status,search,sortValue],queryFn:async()=>{const result=await apiGet<PaginatedResponse<GoalWithKRs>>("/goals",{page,perPage:20,sort,order,category:category || undefined,status:status || undefined,search:search || undefined});if(!result.success || !result.data)throw new Error("Goals unavailable");return result.data;},retry:1});
+ useEffect(()=>{if(!query.isSuccess || query.isFetching)return;const last=Math.max(1,query.data.totalPages);if(page>last)update("page",String(last),true);},[query.isSuccess,query.isFetching,query.data,page]);
+ function toggle(id:string){setParams(current=>{const next=new URLSearchParams(current);const ids=new Set(next.getAll("expanded"));ids.has(id)?ids.delete(id):ids.add(id);next.delete("expanded");ids.forEach(value=>next.append("expanded",value));return next;},{replace:true});}
+ const filtered=!!(search || status || category || sortValue!==sorts[0]);
+ return <div className="goals-workspace all-goals-workspace"><header className="goals-heading"><span className="goals-heading-icon"><Target size={25} aria-hidden="true"/></span><div><h1>{t("goalList.title")}</h1><p>{t("goalList.subtitle")}</p></div><Link className="goals-create" to="/goals/new"><Plus size={16} aria-hidden="true"/>{t("goalList.createGoal")}</Link></header>
+  <section className="goals-panel" aria-labelledby="all-goals-title"><div className="ag-toolbar"><form role="search" onSubmit={event=>{event.preventDefault();update("search",input.trim());}}><label className="goals-search"><Search size={17} aria-hidden="true"/><input name="goal-search" autoComplete="off" type="search" aria-label={t("allGoalsUI.search")} value={input} onChange={event=>setInput(event.target.value)} placeholder={t("goalList.searchPlaceholder")}/><button type="submit">{t("myGoals.searchAction")}</button></label></form><label>{t("allGoalsUI.category")}<select aria-label={t("allGoalsUI.category")} value={category} onChange={event=>update("category",event.target.value)}><option value="">{t("goalList.allCategories")}</option>{categories.map(value=><option key={value} value={value}>{t(`goalAlignment.category.${value}`)}</option>)}</select></label><label>{t("common.status")}<select aria-label={t("common.status")} value={status} onChange={event=>update("status",event.target.value)}><option value="">{t("goalAlignment.allStatuses")}</option>{statuses.map(value=><option key={value} value={value}>{t(`goalAlignment.status.${value}`)}</option>)}</select></label><label>{t("allGoalsUI.sort")}<select aria-label={t("allGoalsUI.sort")} value={sortValue} onChange={event=>update("sort",event.target.value)}>{sorts.map((value,index)=><option value={value} key={value}>{t(`goalList.sort.${sortKeys[index]}`)}</option>)}</select></label></div>
+   <div className="goals-list-title"><h2 id="all-goals-title">{t("nav.allGoals")}</h2><span role="status">{query.isPending?t("common.loading"):!query.isError && t("allGoalsUI.count",{count:query.data?.total ?? 0})}</span></div>
+   {query.isPending?<div className="goals-empty" role="status"><Loader2 className="animate-spin" aria-hidden="true"/>{t("goalList.loading")}</div>:query.isError?<div className="goals-empty" role="alert"><h3>{t("goalList.loadError")}</h3><button type="button" disabled={query.isFetching} onClick={()=>void query.refetch()}>{t("myReviews.retry")}</button></div>:!query.data.data.length?<div className="goals-empty"><Target size={29} aria-hidden="true"/><h3>{t(filtered?"allGoalsUI.filteredEmpty":"goalList.emptyTitle")}</h3><p>{t(filtered?"allGoalsUI.filterHelp":"allGoalsUI.emptyHelp")}</p>{filtered && <button type="button" onClick={()=>{setInput("");setParams({});}}>{t("myGoals.clearFilters")}</button>}</div>:<div className="ag-list">{query.data.data.map(goal=><GoalRow key={goal.id} goal={goal} expanded={expanded.has(goal.id)} onToggle={()=>toggle(goal.id)}/>)}</div>}
+   {query.isSuccess && filtered && query.data.data.length>0 && <div className="ag-clear"><button onClick={()=>{setInput("");setParams({});}}>{t("myGoals.clearFilters")}</button></div>}
+   {query.isSuccess && query.data.totalPages>1 && <nav className="goals-pagination" aria-label={t("goalList.title")}><span>{t("myReviews.pageSummary",{page,total:query.data.totalPages})}</span><div><button disabled={page<=1 || query.isFetching} onClick={()=>update("page",String(page-1))}>{t("myReviews.previous")}</button><button disabled={page>=query.data.totalPages || query.isFetching} onClick={()=>update("page",String(page+1))}>{t("myReviews.next")}</button></div></nav>}
+  </section>
+ </div>;
 }

@@ -1,4 +1,88 @@
 {
+  "allGoalsUI": {
+    "search": "Search goals",
+    "category": "Category",
+    "sort": "Sort by",
+    "view": "View goal: {{title}}",
+    "count_one": "{{count}} goal",
+    "count_other": "{{count}} goals",
+    "detailsError": "Unable to load key results. Please try again.",
+    "noResults": "No key results have been added to this goal.",
+    "filteredEmpty": "No matching goals",
+    "filterHelp": "Try another search or clear your filters.",
+    "emptyHelp": "Create a goal to start tracking progress and key results."
+},
+  "cycleListUI": {
+    "subtitle": "Manage review periods, participants, and cycle progress.",
+    "results": "Review cycles",
+    "count_one": "{{count}} cycle",
+    "count_other": "{{count}} cycles",
+    "refresh": "Refresh",
+    "search": "Search review cycles",
+    "loadError": "Unable to load review cycles",
+    "retryHelp": "Try again to retrieve the latest cycles.",
+    "filteredEmpty": "No matching review cycles",
+    "filterHelp": "Try another search or clear your filters.",
+    "actionsFor": "Actions for {{name}}"
+},
+  "peerSubmitUI": {
+    "selectTitle": "Choose a review",
+    "selectHelp": "Select a cycle, then a colleague you are approved to review.",
+    "colleague": "Colleague to review",
+    "startTitle": "Ready to share your feedback?",
+    "startHelp": "Select a review cycle to see your approved peer review assignments.",
+    "chooseColleague": "Choose a colleague",
+    "colleagueHelp": "Select an approved assignment above to open the review.",
+    "cyclesError": "Unable to load review cycles.",
+    "assignmentsError": "Unable to load review assignments.",
+    "responseError": "Unable to load this review.",
+    "frameworkError": "Unable to load the competency framework.",
+    "noCycles": "No active review cycles are available.",
+    "reviewing": "Reviewing",
+    "guideTitle": "Make your feedback useful",
+    "guideHelp": "Describe specific examples from your work together. Balance strengths with practical suggestions for improvement.",
+    "scaleTitle": "Rating scale",
+    "scaleHelp": "Rate from 1 (lowest) to 5 (highest). Overall rating is required; written feedback and competency ratings are optional.",
+    "assessmentHelp": "Share an overall rating and feedback grounded in examples.",
+    "competencyHelp": "Rate the competencies you can assess. Unrated competencies are left blank.",
+    "commentFor": "Comment on {{name}} (optional)",
+    "ratingOption": "{{rating}} out of 5",
+    "notRated": "Not rated",
+    "submitHelp": "Check your feedback before submitting. Submitted reviews cannot be edited.",
+    "submitError": "Unable to submit your review. Your feedback is kept; please try again.",
+    "discard": "Discard your unsaved peer review changes?",
+    "cycleStatus": {
+        "active": "Active",
+        "in_review": "In review"
+    }
+},
+  "peerNominateUI": {
+    "subtitle": "Suggest colleagues to provide feedback for your review cycle.",
+    "newNomination": "New nomination",
+    "formHelp": "Choose a review cycle and a colleague you work with.",
+    "cyclesError": "Unable to load review cycles.",
+    "usersError": "Unable to load colleagues.",
+    "noCycles": "No review cycles are available for nominations.",
+    "noColleagues": "No colleagues match this search. Try another name or email.",
+    "submitError": "Unable to submit the nomination. Your selection is saved; please try again.",
+    "approvalNote": "HR approval is required",
+    "guideTitle": "Choose a thoughtful reviewer",
+    "guideHelp": "Choose someone who has worked closely with you and can share specific examples of your strengths and areas to develop.",
+    "selectCycleTitle": "Select a review cycle",
+    "selectCycleHelp": "Your nominations and their approval status will appear here.",
+    "historyError": "Unable to load your nominations.",
+    "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "declined": "Declined"
+    },
+    "cycleStatus": {
+        "draft": "Draft",
+        "active": "Active",
+        "in_review": "In review",
+        "calibration": "Calibration"
+    }
+},
   "brand": "EMP Performance",
   "outcomeCorrection": {
     "manageHeading": "Rating correction",
