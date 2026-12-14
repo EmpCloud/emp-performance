@@ -1,5 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import "./integration-health.css";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
@@ -117,11 +119,18 @@ export function IntegrationOutboxPage() {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const userRole = useAuthStore((state) => state.user?.role);
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<"" | OutboxStatus>("");
-  const [eventTypeInput, setEventTypeInput] = useState("");
-  const [eventType, setEventType] = useState("");
+  const user = useAuthStore(state=>state.user);
+  const userRole = user?.role;
+  const scope=["integration-outbox",user?.empcloudOrgId,user?.empcloudUserId];
+  const [params,setParams]=useSearchParams();
+  const rawPage=Number(params.get("page")||1);
+  const page=Number.isSafeInteger(rawPage)&&rawPage>0?rawPage:1;
+  const status: "" | OutboxStatus = STATUSES.includes(params.get("status") as OutboxStatus)?params.get("status") as OutboxStatus:"";
+  const eventType=(params.get("eventType")||"").slice(0,128);
+  const [eventTypeInput,setEventTypeInput]=useState(eventType);
+  useEffect(()=>setEventTypeInput(eventType),[eventType]);
+  function updateFilters(values:Record<string,string>,replace=false){const next=new URLSearchParams(window.location.search);for(const [key,value] of Object.entries(values)){value?next.set(key,value):next.delete(key);}setParams(next,{replace});}
+  function setPage(value:number|((current:number)=>number)){updateFilters({page:String(typeof value==="function"?value(page):value)});}
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
   const detailPanelRef = useRef<HTMLElement>(null);
@@ -135,45 +144,42 @@ export function IntegrationOutboxPage() {
   const canReplay = userRole === "super_admin" || userRole === "org_admin";
 
   const summaryQuery = useQuery({
-    queryKey: ["integration-outbox", "summary"],
-    queryFn: () => apiGet<IntegrationOutboxSummary>("/integrations/outbox/summary"),
+    queryKey: [...scope, "summary"],
+    queryFn: async () => {const result=await apiGet<IntegrationOutboxSummary>("/integrations/outbox/summary");if(!result.success||!result.data)throw new Error("Summary unavailable");return result;},
     enabled: canRead,
     refetchInterval: 30_000,
     retry: 1,
   });
 
   const eventsQuery = useQuery({
-    queryKey: ["integration-outbox", "events", status, eventType, page],
-    queryFn: () =>
-      apiGet<PaginatedResponse<IntegrationOutboxEvent>>("/integrations/outbox", {
+    queryKey: [...scope, "events", status, eventType, page],
+    queryFn: async () => {const result=await apiGet<PaginatedResponse<IntegrationOutboxEvent>>("/integrations/outbox", {
         status: status || undefined,
         eventType: eventType || undefined,
         page,
         perPage: PAGE_SIZE,
-      }),
+      });if(!result.success||!result.data||!Array.isArray(result.data.data))throw new Error("Events unavailable");return result;},
     enabled: canRead,
     refetchInterval: 30_000,
     retry: 1,
   });
 
   const detailQuery = useQuery({
-    queryKey: ["integration-outbox", "detail", selectedId],
-    queryFn: () =>
-      apiGet<IntegrationOutboxDetail>(`/integrations/outbox/${selectedId}`),
+    queryKey: [...scope, "detail", selectedId],
+    queryFn: async () => {const result=await apiGet<IntegrationOutboxDetail>(`/integrations/outbox/${selectedId}`);if(!result.success||!result.data)throw new Error("Detail unavailable");return result;},
     enabled: canRead && Boolean(selectedId),
     retry: 1,
   });
 
   const replayMutation = useMutation({
-    mutationFn: (eventId: string) =>
-      apiPost<IntegrationOutboxDetail>(`/integrations/outbox/${eventId}/replay`),
+    mutationFn: async (eventId: string) => {const result=await apiPost<IntegrationOutboxDetail>(`/integrations/outbox/${eventId}/replay`);if(!result.success)throw new Error("Replay failed");return result;},
     onSuccess: async () => {
       setLiveMessage(t("integrationOutbox.live.replayQueued"));
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["integration-outbox", "summary"] }),
-        queryClient.invalidateQueries({ queryKey: ["integration-outbox", "events"] }),
+        queryClient.invalidateQueries({ queryKey: [...scope, "summary"] }),
+        queryClient.invalidateQueries({ queryKey: [...scope, "events"] }),
         queryClient.invalidateQueries({
-          queryKey: ["integration-outbox", "detail", selectedId],
+          queryKey: [...scope, "detail", selectedId],
         }),
       ]);
     },
@@ -205,6 +211,7 @@ export function IntegrationOutboxPage() {
   }, [eventsQuery.isFetching, page, pager, t]);
 
   function closeDetails() {
+    replayMutation.reset();
     const triggerId = detailTriggerIdRef.current;
     setSelectedId(null);
     requestAnimationFrame(() => {
@@ -217,23 +224,21 @@ export function IntegrationOutboxPage() {
       closeDetails();
       return;
     }
+    replayMutation.reset();
     detailTriggerIdRef.current = eventId;
     setSelectedId(eventId);
   }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setEventType(eventTypeInput.trim());
-    setPage(1);
+    updateFilters({eventType:eventTypeInput.trim(),page:""});
     setSelectedId(null);
     setLiveMessage(t("integrationOutbox.live.filtersApplied"));
   }
 
   function clearFilters() {
-    setStatus("");
     setEventTypeInput("");
-    setEventType("");
-    setPage(1);
+    updateFilters({status:"",eventType:"",page:""});
     setSelectedId(null);
     setLiveMessage(t("integrationOutbox.live.filtersCleared"));
   }
@@ -273,8 +278,8 @@ export function IntegrationOutboxPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6" aria-labelledby="integration-outbox-title">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <main className="ih-workspace space-y-6" aria-labelledby="integration-outbox-title">
+      <header className="ih-heading flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
             <Activity className="h-6 w-6" aria-hidden="true" />
@@ -290,11 +295,10 @@ export function IntegrationOutboxPage() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            void summaryQuery.refetch();
-            void eventsQuery.refetch();
-            if (selectedId) void detailQuery.refetch();
-            setLiveMessage(t("integrationOutbox.live.refreshed"));
+          onClick={async () => {
+            setLiveMessage("");
+            const results=await Promise.all([summaryQuery.refetch(),eventsQuery.refetch(),...(selectedId?[detailQuery.refetch()]:[])]);
+            setLiveMessage(results.some(result=>result.isError)?"Refresh failed. Try the retry controls below.":t("integrationOutbox.live.refreshed"));
           }}
           disabled={summaryQuery.isFetching || eventsQuery.isFetching}
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
@@ -346,11 +350,11 @@ export function IntegrationOutboxPage() {
             onClick={() => void summaryQuery.refetch()}
             className="mt-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
           >
-            {t("integrationOutbox.health.retry")}
+            {t("common.retry", {defaultValue:"Try again"})}
           </button>
         </div>
       ) : (
-        <section aria-labelledby="integration-health-heading">
+        <section className="ih-health" aria-labelledby="integration-health-heading">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 id="integration-health-heading" className="text-lg font-semibold text-gray-950">
@@ -366,7 +370,7 @@ export function IntegrationOutboxPage() {
               })}
             </p>
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="ih-stats mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
             <HealthCard label={t("integrationOutbox.health.total")} value={summary.total} icon={<Send className="h-5 w-5" />} tone="blue" />
             <HealthCard label={t("integrationOutbox.health.ready")} value={summary.ready} icon={<Clock3 className="h-5 w-5" />} tone="blue" />
             <HealthCard label={t("integrationOutbox.health.pending")} value={summary.pending} icon={<Clock3 className="h-5 w-5" />} tone="gray" />
@@ -382,7 +386,7 @@ export function IntegrationOutboxPage() {
         </section>
       )}
 
-      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="integration-events-heading">
+      <section className="ih-events rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="integration-events-heading">
         <div>
           <h2 id="integration-events-heading" className="text-lg font-semibold text-gray-950">
             {t("integrationOutbox.events.title")}
@@ -398,11 +402,10 @@ export function IntegrationOutboxPage() {
               {t("integrationOutbox.events.statusLabel")}
             </label>
             <select
-              id="outbox-status-filter"
+              name="status" id="outbox-status-filter"
               value={status}
               onChange={(event) => {
-                setStatus(event.target.value as "" | OutboxStatus);
-                setPage(1);
+                updateFilters({status:event.target.value,page:""});
                 setSelectedId(null);
               }}
               className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
@@ -420,6 +423,7 @@ export function IntegrationOutboxPage() {
             </label>
             <input
               id="outbox-event-type-filter"
+              name="eventType" autoComplete="off" maxLength={128}
               type="search"
               value={eventTypeInput}
               onChange={(event) => setEventTypeInput(event.target.value)}
@@ -469,7 +473,7 @@ export function IntegrationOutboxPage() {
             </button>
           </div>
         ) : events.length === 0 ? (
-          <div className="mt-5 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-5 py-12 text-center">
+          <div className="ih-empty mt-5 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-5 py-12 text-center">
             <Send className="mx-auto h-8 w-8 text-gray-400" aria-hidden="true" />
             <h3 className="mt-3 font-semibold text-gray-900">
               {t("integrationOutbox.events.emptyTitle")}
@@ -479,10 +483,10 @@ export function IntegrationOutboxPage() {
             </p>
           </div>
         ) : (
-          <ul className="mt-5 grid gap-3 lg:grid-cols-2">
+          <ul className="ih-event-list mt-5 grid gap-3 lg:grid-cols-2">
             {events.map((event) => (
               <li key={event.id}>
-                <article className="h-full rounded-xl border border-gray-200 p-4">
+                <article className="ih-event-card h-full rounded-xl border border-gray-200 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <p className="break-words font-semibold text-gray-950">{event.event_type}</p>
@@ -490,7 +494,7 @@ export function IntegrationOutboxPage() {
                         {event.aggregate_type} · {event.aggregate_id}
                       </p>
                     </div>
-                    <span className={`self-start rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[event.status]}`}>
+                    <span className={`ih-status ih-status-${event.status} self-start rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[event.status]}`}>
                       {t(`integrationOutbox.status.${event.status}`)}
                     </span>
                   </div>
@@ -592,7 +596,7 @@ export function IntegrationOutboxPage() {
           id="integration-outbox-detail"
           ref={detailPanelRef}
           tabIndex={-1}
-          className="scroll-mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:p-5"
+          className="ih-detail scroll-mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:p-5"
           aria-labelledby="integration-event-detail-heading"
         >
           <div className="flex items-start justify-between gap-3">
@@ -641,7 +645,7 @@ export function IntegrationOutboxPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="break-words font-semibold text-gray-950">{detail.event_type}</p>
-                    <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[detail.status]}`}>
+                    <span className={`ih-status ih-status-${detail.status} rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[detail.status]}`}>
                       {t(`integrationOutbox.status.${detail.status}`)}
                     </span>
                   </div>
@@ -807,12 +811,12 @@ function HealthCard({
   } as const;
 
   return (
-    <div className={`rounded-xl border p-4 ${tones[tone]}`}>
+    <div className={`ih-stat ih-tone-${tone} rounded-xl border p-4 ${tones[tone]}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium">{label}</p>
         <span aria-hidden="true">{icon}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold">{value}</p>
+      <p className="mt-2 text-2xl font-bold">{new Intl.NumberFormat(document.documentElement.lang||"en").format(value)}</p>
     </div>
   );
 }
